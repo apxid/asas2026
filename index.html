@@ -1647,6 +1647,21 @@
   .badge-l { background: #e8f1ff; color: #1b6ec2; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
   .badge-p { background: #fde8f3; color: #c2185b; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
   .badge-jml { background: #e6f7ed; color: #1b7a3d; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+  .badge-warn { background: #fff3cd; color: #856404; padding: 2px 8px; border-radius: 10px; font-weight: 600; border: 1px solid #ffe08a; }
+  .dash-warn-banner {
+    background: #fff8e1; border: 1px solid #ffe08a; border-left: 4px solid #f0ad4e;
+    color: #7a5c00; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px;
+    font-size: 13px; line-height: 1.6;
+  }
+  .table-rekap tbody tr.has-warn { background: #fffdf5; }
+  .table-rekap tbody tr.has-warn:hover { background: #fff8e1; }
+  .dash-status {
+    background: #f0f7ff; border: 1px solid #d6e6ff; border-radius: 8px;
+    padding: 8px 14px; margin-bottom: 14px; font-size: 12.5px; color: #2c5282;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .dash-status .pill-cached { background: #fff3cd; color: #856404; padding: 1px 8px; border-radius: 10px; font-weight: 600; font-size: 11px; }
+  .dash-status .pill-fresh { background: #d4edda; color: #155724; padding: 1px 8px; border-radius: 10px; font-weight: 600; font-size: 11px; }
   .dash-subtotal td {
     background: #f0f4fa !important;
     font-weight: 700;
@@ -1761,6 +1776,7 @@
 <div class="nav-tabs">
   <div class="nav-tabs-inner">
     <button class="tab-btn active" data-tab="dashboard">📊 Dashboard</button>
+    <button class="tab-btn" data-tab="jadwal">📅 Jadwal</button>
     <button class="tab-btn" data-tab="label">🏷️ Label Kaca</button>
     <button class="tab-btn" data-tab="label4">🪟 Label 4 Kolom</button>
     <button class="tab-btn" data-tab="labelsoal">📋 Label Soal</button>
@@ -1815,6 +1831,7 @@
         🖨️ Cetak Dashboard
       </button>
     </div>
+    <div id="dashStatus" class="dash-status" style="display:none;"></div>
 
     <!-- Container rekap per kelas (akan diisi oleh JS) -->
     <div id="dashboardContent">
@@ -1833,6 +1850,7 @@
             <th>Laki-laki</th>
             <th>Perempuan</th>
             <th>Total Siswa</th>
+            <th>L/P Belum Diisi</th>
           </tr>
         </thead>
         <tbody id="tbodyGrandTotal">
@@ -1844,6 +1862,36 @@
           </tr>
         </tfoot>
       </table>
+    </div>
+  </div>
+
+  <!-- ============ TAB: JADWAL PELAJARAN ============ -->
+  <div id="tab-jadwal" class="tab-content">
+    <div class="stat-grid">
+      <div class="stat-card info">
+        <div class="label">Jumlah Hari</div>
+        <div class="value" id="jadwalStatHari">-</div>
+      </div>
+      <div class="stat-card" style="background:linear-gradient(135deg,#2F80ED,#56CCF2);color:#fff;">
+        <div class="label">Total Sesi</div>
+        <div class="value" id="jadwalStatSesi">-</div>
+      </div>
+      <div class="stat-card success">
+        <div class="label">Mata Pelajaran</div>
+        <div class="value" id="jadwalStatMapel">-</div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div style="flex:1;min-width:200px;font-size:13px;color:#6c7a89;">
+        💡 Jadwal sumbernya: sheet <b>JADWALPELAJARAN</b> di spreadsheet. Edit sheet tersebut, lalu klik Refresh — semua tampilan jadwal (kartu peserta, label soal, daftar piket) akan ikut berubah.
+      </div>
+      <button class="btn btn-secondary" onclick="loadDataJadwal(true)">🔄 Refresh</button>
+      <button class="btn btn-success" onclick="exportJadwalExcel()">📥 Export Excel</button>
+      <button class="btn btn-primary" onclick="printJadwal()">🖨️ Cetak Jadwal</button>
+    </div>
+    <div id="jadwalStatus" class="dash-status" style="display:none;"></div>
+    <div id="jadwalContent">
+      <div class="loading"><div class="spinner"></div>Memuat jadwal...</div>
     </div>
   </div>
 
@@ -2519,6 +2567,7 @@ var state = {
   dataLabelSoal: null, // daftar label soal dari SCHEDULE_KARTU × kelas
   selectedLabelSoal: new Set(), // ID label yang dipilih untuk print
   labelSoalFiltered: null, // daftar label soal setelah filter
+  dataJadwal: null,    // hasil apiGetJadwalPelajaran (jadwal dari sheet)
   dataPeserta: null,   // data dari apiGetDataPeserta
   dataKartu: null,     // daftar peserta yang sudah di-flatten untuk kartu
   kartuFiltered: null, // daftar peserta setelah filter
@@ -2534,8 +2583,12 @@ var state = {
   selectedRuang: new Set()  // ruang yang dipilih untuk print
 };
 
-// ===== KONSTANTA: JADWAL ASAS (dipakai di kartu kanan) =====
+// ===== JADWAL ASAS (dipakai di kartu kanan & label soal) =====
 var PESERTA_PER_PAGE_KARTU = 4; // 4 peserta per lembar F4 (kiri + kanan)
+//
+// Mulai v2.3, jadwal sumbernya = sheet JADWALPELAJARAN di spreadsheet, diambil
+// via apiGetJadwalPelajaran() lalu disimpan ke SCHEDULE_KARTU (runtime).
+// Fallback di bawah hanya dipakai bila fetch gagal (mode offline / belum deploy).
 var SCHEDULE_KARTU = [
   { no:'1.', hari:'Sabtu, 5 Desember 2026', sessions:[
     { waktu:'07.30 - 09.30', mapel:'IPS', ket:'' },
@@ -2563,16 +2616,197 @@ var SCHEDULE_KARTU = [
   ]},
 ];
 
+// ===== LOAD JADWAL dari sheet JADWALPELAJARAN =====
+// Mengisi SCHEDULE_KARTU (runtime) + state.dataJadwal. Dipanggil saat startup
+// dan saat tab Jadwal/Kartu/LabelSoal dibuka (bila belum dimuat).
+function loadJadwal(callback) {
+  callApi('apiGetJadwalPelajaran', function(err, result) {
+    if (err || !result || !result.success || !result.jadwal) {
+      // Gagal -> tetap pakai fallback hardcoded; jangan fatal
+      state.dataJadwal = null;
+      if (callback) callback(err || new Error('jadwal gagal dimuat'));
+      return;
+    }
+    SCHEDULE_KARTU = result.jadwal;       // override runtime
+    state.dataJadwal = result;
+    if (callback) callback(null, result);
+  });
+}
+
+// ===== TAB JADWAL: muat + render =====
+function loadDataJadwal(forceRefresh) {
+  var content = document.getElementById('jadwalContent');
+  var statusEl = document.getElementById('jadwalStatus');
+  if (content) content.innerHTML = '<div class="loading"><div class="spinner"></div>Memuat jadwal...</div>';
+  if (statusEl) statusEl.style.display = 'none';
+
+  var opts = (forceRefresh) ? { force: true } : null;
+  // force: hapus cache server via ?force=1 (mode standalone). Di mode web app
+  // callApi tidak kirim force, jadi panggil ulang saja (cache TTL 60s).
+  callApi('apiGetJadwalPelajaran', function(err, result) {
+    if (err || !result || !result.success || !result.jadwal) {
+      if (content) content.innerHTML = '<div class="error-msg" style="display:block;">Gagal memuat jadwal: ' +
+        escapeHtml((err && err.message) || err || 'unknown') +
+        '<br><br><button class="btn btn-primary" onclick="loadDataJadwal(true)">🔄 Coba lagi</button></div>';
+      return;
+    }
+    SCHEDULE_KARTU = result.jadwal;
+    state.dataJadwal = result;
+    renderJadwal(result);
+  }, opts);
+}
+
+function renderJadwal(data) {
+  var content = document.getElementById('jadwalContent');
+  var statusEl = document.getElementById('jadwalStatus');
+  if (!content) return;
+
+  var jadwal = data.jadwal || [];
+  // Stat cards
+  var totalSesi = 0, mapelSet = {};
+  jadwal.forEach(function(d) {
+    totalSesi += (d.sessions || []).length;
+    (d.sessions || []).forEach(function(s) { if (s.mapel) mapelSet[s.mapel] = 1; });
+  });
+  document.getElementById('jadwalStatHari').textContent = jadwal.length + ' hari';
+  document.getElementById('jadwalStatSesi').textContent = totalSesi + ' sesi';
+  document.getElementById('jadwalStatMapel').textContent = Object.keys(mapelSet).length + ' mapel';
+
+  // Status bar
+  if (statusEl) {
+    var html2 = '📅 <b>Sumber:</b> Sheet JADWALPELAJARAN di spreadsheet';
+    if (data.dataPer) html2 += ' · <b>Data per:</b> ' + escapeHtml(data.dataPer);
+    if (data.cached) html2 += ' <span class="pill-cached">dari cache</span>';
+    else html2 += ' <span class="pill-fresh">segar</span>';
+    statusEl.innerHTML = html2;
+    statusEl.style.display = 'flex';
+  }
+
+  // Tabel jadwal (gabung NO & HARI per hari, rowspan = jumlah session)
+  var html = '<div class="dash-grade-block"><div class="dash-grade-header grade7">' +
+    '<span>📅 JADWAL MATA PELAJARAN ASAS</span><span class="pill">' + jadwal.length +
+    ' hari · ' + totalSesi + ' sesi</span></div>';
+  html += '<div class="table-wrap"><table class="table-rekap"><thead><tr>';
+  html += '<th style="width:50px;">NO</th><th class="col-kelas">HARI, TANGGAL</th>';
+  html += '<th>WAKTU</th><th>MATA PELAJARAN</th><th>KETERANGAN</th>';
+  html += '</tr></thead><tbody>';
+  jadwal.forEach(function(day) {
+    var rowspan = day.sessions.length;
+    day.sessions.forEach(function(sess, i) {
+      html += '<tr>';
+      if (i === 0) {
+        html += '<td rowspan="' + rowspan + '">' + escapeHtml(day.no || '') + '</td>';
+        html += '<td class="col-kelas" rowspan="' + rowspan + '">' + escapeHtml(day.hari || '') + '</td>';
+      }
+      html += '<td><span class="badge-l">' + escapeHtml(sess.waktu || '') + '</span></td>';
+      html += '<td style="text-align:left;font-weight:600;">' + escapeHtml(sess.mapel || '') + '</td>';
+      html += '<td>' + (sess.ket ? '<span class="badge-warn">' + escapeHtml(sess.ket) + '</span>' : '-') + '</td>';
+      html += '</tr>';
+    });
+  });
+  if (jadwal.length === 0) {
+    html += '<tr><td colspan="5" style="text-align:center;padding:30px;color:#6c7a89;">Jadwal kosong. Edit sheet JADWALPELAJARAN lalu klik Refresh.</td></tr>';
+  }
+  html += '</tbody></table></div></div>';
+  content.innerHTML = html;
+}
+
+// ===== EXPORT JADWAL KE EXCEL =====
+function exportJadwalExcel() {
+  if (!state.dataJadwal || !state.dataJadwal.jadwal) {
+    alert('Data belum dimuat. Klik Refresh dulu.');
+    return;
+  }
+  if (typeof XLSX === 'undefined') {
+    alert('Library SheetJS belum termuat.');
+    return;
+  }
+  var rows = [['NO', 'HARI, TANGGAL', 'WAKTU', 'MATA PELAJARAN', 'KETERANGAN']];
+  state.dataJadwal.jadwal.forEach(function(day) {
+    day.sessions.forEach(function(s, i) {
+      rows.push([
+        i === 0 ? (day.no || '') : '',
+        i === 0 ? (day.hari || '') : '',
+        s.waktu || '',
+        s.mapel || '',
+        s.ket || ''
+      ]);
+    });
+  });
+  var ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{wch:6},{wch:28},{wch:18},{wch:26},{wch:22}];
+  var wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Jadwal Pelajaran');
+  XLSX.writeFile(wb, 'Jadwal_Pelajaran_ASAS.xlsx');
+}
+
+// ===== CETAK JADWAL =====
+function printJadwal() {
+  if (!state.dataJadwal || !state.dataJadwal.jadwal) {
+    alert('Data belum dimuat. Klik Refresh dulu.');
+    return;
+  }
+  var printArea = document.getElementById('printArea');
+  if (!printArea) {
+    printArea = document.createElement('div');
+    printArea.id = 'printArea';
+    document.body.appendChild(printArea);
+  }
+  var ev = state.eventInfo || {};
+  var html = '<div style="font-family:Arial,sans-serif;padding:20px;">';
+  html += '<h2 style="text-align:center;margin:0 0 4px;">JADWAL MATA PELAJARAN ASAS</h2>';
+  if (ev.namaSekolah) html += '<p style="text-align:center;margin:0 0 2px;">' + ev.namaSekolah + '</p>';
+  if (ev.tahunPelajaran) html += '<p style="text-align:center;margin:0 0 16px;">Tahun Pelajaran ' + ev.tahunPelajaran + '</p>';
+  html += '<table style="width:100%;border-collapse:collapse;font-size:14px;">';
+  html += '<thead><tr style="background:#2F5496;color:#fff;">';
+  html += '<th style="padding:8px;border:1px solid #ccc;width:6%;">NO</th>';
+  html += '<th style="padding:8px;border:1px solid #ccc;text-align:left;">HARI, TANGGAL</th>';
+  html += '<th style="padding:8px;border:1px solid #ccc;">WAKTU</th>';
+  html += '<th style="padding:8px;border:1px solid #ccc;text-align:left;">MATA PELAJARAN</th>';
+  html += '<th style="padding:8px;border:1px solid #ccc;">KETERANGAN</th>';
+  html += '</tr></thead><tbody>';
+  state.dataJadwal.jadwal.forEach(function(day) {
+    var rs = day.sessions.length;
+    day.sessions.forEach(function(s, i) {
+      html += '<tr>';
+      if (i === 0) {
+        html += '<td style="padding:6px 8px;border:1px solid #ccc;text-align:center;vertical-align:top;" rowspan="' + rs + '">' + escapeHtml(day.no || '') + '</td>';
+        html += '<td style="padding:6px 8px;border:1px solid #ccc;font-weight:600;vertical-align:top;" rowspan="' + rs + '">' + escapeHtml(day.hari || '') + '</td>';
+      }
+      html += '<td style="padding:6px 8px;border:1px solid #ccc;text-align:center;">' + escapeHtml(s.waktu || '') + '</td>';
+      html += '<td style="padding:6px 8px;border:1px solid #ccc;">' + escapeHtml(s.mapel || '') + '</td>';
+      html += '<td style="padding:6px 8px;border:1px solid #ccc;text-align:center;">' + escapeHtml(s.ket || '-') + '</td>';
+      html += '</tr>';
+    });
+  });
+  html += '</tbody></table></div>';
+  printArea.innerHTML = html;
+  var w = window.open('', '_blank');
+  w.document.write('<html><head><title>Jadwal ASAS</title></head><body>' + html + '</body></html>');
+  w.document.close();
+  w.focus();
+  setTimeout(function() { w.print(); }, 300);
+}
+
 // ===== DETEKSI MODE: Web App (google.script.run) vs Standalone (fetch) =====
 // Mode Web App: saat index.html di-serve oleh Apps Script (doGet)
 // Mode Standalone: saat index.html di-host di tempat lain (GitHub Pages, Netlify, dll)
 var isWebAppMode = (typeof google !== 'undefined' && google.script && google.script.run);
 
 // ===== FUNGSI: PANGGIL API (auto detect mode) =====
-function callApi(apiName, callback) {
+// opts (opsional): { force: true } -> bypass cache server (?force=1)
+function callApi(apiName, callback, opts) {
+  var extraQuery = (opts && opts.force) ? '&force=1' : '';
   if (isWebAppMode) {
     // Mode Web App: pakai google.script.run (aman, tidak perlu CORS)
-    // Penting: google.script.run harus pakai method eksplisit, bukan dinamis
+    // Penting: google.script.run harus pakai method eksplisit, bukan dinamis.
+    // Catatan: ?force=1 diabaikan di mode Web App (google.script.run panggil
+    // fungsi langsung, tak ada query string). Force-refresh di mode Web App
+    // bisa dilakukan via menu custom "Clear Cache" di spreadsheet.
+    if (extraQuery) {
+      // Coba hapus cache via fungsi helper bila ada
+      try { google.script.run.withSuccessHandler(function(){}).apiClearDashboardCache(); } catch (e) {}
+    }
     var runner = google.script.run
       .withSuccessHandler(function(result) { callback(null, result); })
       .withFailureHandler(function(err) { callback(err); });
@@ -2583,6 +2817,8 @@ function callApi(apiName, callback) {
       runner.apiGetDataPeserta();
     } else if (apiName === 'apiGetDashboardRekap') {
       runner.apiGetDashboardRekap();
+    } else if (apiName === 'apiGetJadwalPelajaran') {
+      runner.apiGetJadwalPelajaran();
     } else {
       callback(new Error('API tidak dikenal: ' + apiName));
     }
@@ -2594,7 +2830,7 @@ function callApi(apiName, callback) {
       callback(new Error('URL Web App belum diatur. Buka tab Konfigurasi untuk set URL.'));
       return;
     }
-    var apiUrl = webAppUrl + '?action=' + apiName;
+    var apiUrl = webAppUrl + '?action=' + apiName + extraQuery;
 
     // Google Apps Script Web App return JSON via redirect ke
     // script.googleusercontent.com yang sudah mengirim header CORS.
@@ -2822,18 +3058,42 @@ function updateStats(ruangList) {
 // ===== LOAD DATA DASHBOARD =====
 function loadDataDashboard() {
   var content = document.getElementById('dashboardContent');
-  content.innerHTML = '<div class="loading"><div class="spinner"></div>Memuat rekap data per kelas...</div>';
+  content.innerHTML = '<div class="loading"><div class="spinner"></div><span id="dashLoadText">Memuat rekap data per kelas...</span></div>';
   document.getElementById('dashboardGrandTotal').style.display = 'none';
 
+  // Timer feedback: tunjukkan berapa lama sudah menunggu, supaya user tahu
+  // prosesnya jalan (GAS cold start ~3 dtk). Jika >12 dkt, beri saran.
+  var loadStart = Date.now();
+  var txtEl = document.getElementById('dashLoadText');
+  var timerInt = setInterval(function() {
+    if (!txtEl) return;
+    var s = Math.floor((Date.now() - loadStart) / 1000);
+    if (s < 1) return;
+    if (s <= 8) {
+      txtEl.textContent = 'Memuat rekap data per kelas... (' + s + ' dkt)';
+    } else if (s <= 14) {
+      txtEl.innerHTML = 'Masih memuat... (' + s + ' dkt). Server Google Apps Script sedang sibuk, mohon tunggu.';
+    } else {
+      txtEl.innerHTML = '<b>Lama sekali (' + s + ' dkt).</b> Mungkin Web App belum di-update dengan kode baru. Klik tombol Refresh; bila tetap gagal, cek apakah <code>?action=apiGetDashboardRekap</code> sudah ter-deploy.';
+    }
+  }, 1000);
+
+  // Force-refresh: bypass cache di server (admin/debug). Tambah ?force=1 di
+  // URL halaman, atau klik tombol Refresh sambil menahan Shift.
+  var force = (window.location.search.indexOf('force=1') !== -1) ||
+              (window.event && window.event.shiftKey);
   callApi('apiGetDashboardRekap', function(err, result) {
+    clearInterval(timerInt);
     if (err) {
       showError(err.message || String(err));
-      content.innerHTML = '<div class="error-msg">Gagal memuat: ' + escapeHtml(err.message || err) + '</div>';
+      content.innerHTML = '<div class="error-msg">Gagal memuat: ' + escapeHtml(err.message || err) +
+        '<br><br><button class="btn btn-primary" onclick="loadDataDashboard()">🔄 Coba lagi</button></div>';
       return;
     }
     if (!result || !result.success) {
       showError(result ? result.error : 'Gagal memuat data');
-      content.innerHTML = '<div class="error-msg">Gagal memuat rekap data.</div>';
+      content.innerHTML = '<div class="error-msg">Gagal memuat rekap data.' +
+        '<br><br><button class="btn btn-primary" onclick="loadDataDashboard()">🔄 Coba lagi</button></div>';
       return;
     }
     state.dataDashboard = result;
@@ -2841,7 +3101,7 @@ function loadDataDashboard() {
     if (state.eventInfo) updateEventInfo();
     applyDashboardFilter();
     hideError();
-  });
+  }, { force: force });
 }
 
 // ===== APPLY FILTER SEARCH (dashboard) =====
@@ -2856,8 +3116,10 @@ function applyDashboardFilter() {
   // hanya dari kelas yang match agar konsisten)
   var filtered = {
     eventInfo: state.dataDashboard.eventInfo,
+    dataPer: state.dataDashboard.dataPer,
+    cached: state.dataDashboard.cached,
     grades: [],
-    grandTotal: { L: 0, P: 0, jumlah: 0, kelasCount: 0 }
+    grandTotal: { L: 0, P: 0, jumlah: 0, lpKosong: 0, kelasCount: 0 }
   };
   state.dataDashboard.grades.forEach(function(g) {
     var classes = g.classes.filter(function(c) {
@@ -2865,17 +3127,18 @@ function applyDashboardFilter() {
       return text.indexOf(q) !== -1;
     });
     if (classes.length === 0) return;
-    var L = 0, P = 0, jml = 0;
-    classes.forEach(function(c) { L += c.L; P += c.P; jml += c.jumlah; });
+    var L = 0, P = 0, jml = 0, kosong = 0;
+    classes.forEach(function(c) { L += c.L; P += c.P; jml += c.jumlah; kosong += (c.lpKosong || 0); });
     filtered.grades.push({
       grade: g.grade,
       sheetName: g.sheetName,
       classes: classes,
-      subtotal: { L: L, P: P, jumlah: jml, kelasCount: classes.length }
+      subtotal: { L: L, P: P, jumlah: jml, lpKosong: kosong, kelasCount: classes.length }
     });
     filtered.grandTotal.L += L;
     filtered.grandTotal.P += P;
     filtered.grandTotal.jumlah += jml;
+    filtered.grandTotal.lpKosong += kosong;
     filtered.grandTotal.kelasCount += classes.length;
   });
   renderDashboard(filtered);
@@ -2889,7 +3152,21 @@ function renderDashboard(data) {
   if (!data || !data.grades || data.grades.length === 0) {
     content.innerHTML = '<div class="error-msg" style="display:block;">Tidak ada data rekap. Klik Refresh untuk mencoba lagi.</div>';
     gtBox.style.display = 'none';
+    var st = document.getElementById('dashStatus'); if (st) st.style.display = 'none';
     return;
+  }
+
+  // ===== Status bar: "Data per: <timestamp>" + cached indicator =====
+  var statusEl = document.getElementById('dashStatus');
+  if (statusEl) {
+    var dataPer = data.dataPer || '';
+    var cached = data.cached === true;
+    var html2 = '📊 <b>Sumber:</b> Sheet DASHBOARD di spreadsheet';
+    if (dataPer) html2 += ' · <b>Data per:</b> ' + escapeHtml(dataPer);
+    if (cached) html2 += ' <span class="pill-cached">dari cache (cepat)</span>';
+    else html2 += ' <span class="pill-fresh">segar</span>';
+    statusEl.innerHTML = html2;
+    statusEl.style.display = 'flex';
   }
 
   // ===== Stat cards (top) =====
@@ -2899,10 +3176,30 @@ function renderDashboard(data) {
   document.getElementById('dashTotalP').textContent = data.grandTotal.P || 0;
   document.getElementById('dashTotalSiswa').textContent = data.grandTotal.jumlah || 0;
 
+  // ===== Banner peringatan bila ada siswa dengan kolom L/P kosong =====
+  var kosongTotal = data.grandTotal.lpKosong || 0;
+  var warnBanner = '';
+  if (kosongTotal > 0) {
+    // Hitung kelas mana yang bermasalah
+    var affected = [];
+    data.grades.forEach(function(g) {
+      g.classes.forEach(function(c) {
+        if ((c.lpKosong || 0) > 0) affected.push(c.kode + ' (' + c.lpKosong + ')');
+      });
+    });
+    warnBanner = '<div class="dash-warn-banner" role="alert">' +
+      '⚠️ <b>Catatan:</b> Terdapat <b>' + kosongTotal + ' siswa</b> dengan kolom <b>L/P (jenis kelamin) kosong</b> ' +
+      'pada kelas: ' + escapeHtml(affected.join(', ')) + '. ' +
+      'Jumlah per kelas dihitung dari total baris siswa, sehingga siswa tersebut tetap terhitung. ' +
+      'Mohon lengkapi kolom L/P di sheet database agar rincian Laki-laki/Perempuan akurat.' +
+      '</div>';
+  }
+
   // ===== Tabel per grade =====
-  var html = '';
+  var html = warnBanner;
   data.grades.forEach(function(g) {
     var gradeLabel = 'KELAS ' + g.grade;
+    var subKosong = g.subtotal.lpKosong || 0;
     html += '<div class="dash-grade-block">';
     html += '<div class="dash-grade-header grade' + g.grade + '">';
     html += '<span>📘 Tingkat ' + gradeLabel + ' ('
@@ -2910,7 +3207,9 @@ function renderDashboard(data) {
     html += '<span class="pill">' + (g.subtotal.kelasCount || 0)
             + ' kelas · L: ' + (g.subtotal.L || 0)
             + ' · P: ' + (g.subtotal.P || 0)
-            + ' · Total: ' + (g.subtotal.jumlah || 0) + ' siswa</span>';
+            + ' · Total: ' + (g.subtotal.jumlah || 0) + ' siswa'
+            + (subKosong > 0 ? ' · L/P kosong: ' + subKosong : '')
+            + '</span>';
     html += '</div>';
     html += '<div class="table-wrap"><table class="table-rekap">';
     html += '<thead><tr>';
@@ -2922,9 +3221,12 @@ function renderDashboard(data) {
     html += '<th class="col-wali">Nama Wali Kelas</th>';
     html += '</tr></thead><tbody>';
     g.classes.forEach(function(c, idx) {
-      html += '<tr>';
+      var ck = c.lpKosong || 0;
+      // Tanda bintang merah pada kelas yang ada L/P kosong
+      var kelasCell = escapeHtml(c.kelas || c.kode) + (ck > 0 ? ' <span class="badge-warn" title="' + ck + ' siswa L/P belum diisi">⚠ ' + ck + '</span>' : '');
+      html += '<tr' + (ck > 0 ? ' class="has-warn"' : '') + '>';
       html += '<td>' + (idx + 1) + '</td>';
-      html += '<td class="col-kelas">' + escapeHtml(c.kelas || c.kode) + '</td>';
+      html += '<td class="col-kelas">' + kelasCell + '</td>';
       html += '<td><span class="badge-l">' + (c.L || 0) + '</span></td>';
       html += '<td><span class="badge-p">' + (c.P || 0) + '</span></td>';
       html += '<td><span class="badge-jml">' + (c.jumlah || 0) + '</span></td>';
@@ -2949,6 +3251,7 @@ function renderDashboard(data) {
   var tfoot = document.getElementById('tfootGrandTotal');
   var ghtml = '';
   data.grades.forEach(function(g, idx) {
+    var sk = g.subtotal.lpKosong || 0;
     ghtml += '<tr>';
     ghtml += '<td>' + (idx + 1) + '</td>';
     ghtml += '<td>Tingkat ' + g.grade + '</td>';
@@ -2956,15 +3259,18 @@ function renderDashboard(data) {
     ghtml += '<td>' + (g.subtotal.L || 0) + '</td>';
     ghtml += '<td>' + (g.subtotal.P || 0) + '</td>';
     ghtml += '<td>' + (g.subtotal.jumlah || 0) + '</td>';
+    ghtml += '<td>' + (sk > 0 ? '<span class="badge-warn">' + sk + '</span>' : '0') + '</td>';
     ghtml += '</tr>';
   });
   tbody.innerHTML = ghtml;
+  var gk = data.grandTotal.lpKosong || 0;
   tfoot.innerHTML =
     '<td colspan="2">GRAND TOTAL</td>' +
     '<td>' + (data.grandTotal.kelasCount || 0) + '</td>' +
     '<td>' + (data.grandTotal.L || 0) + '</td>' +
     '<td>' + (data.grandTotal.P || 0) + '</td>' +
-    '<td>' + (data.grandTotal.jumlah || 0) + '</td>';
+    '<td>' + (data.grandTotal.jumlah || 0) + '</td>' +
+    '<td>' + (gk > 0 ? '<span class="badge-warn">' + gk + '</span>' : '0') + '</td>';
   gtBox.style.display = 'block';
 }
 
@@ -2979,51 +3285,52 @@ function exportDashboardExcel() {
   var data = state.dataDashboard;
   if (q) {
     // re-pakai hasil filter via applyDashboardFilter tanpa render
-    var filtered = { grades: [], grandTotal: { L:0,P:0,jumlah:0,kelasCount:0 } };
+    var filtered = { grades: [], grandTotal: { L:0,P:0,jumlah:0,lpKosong:0,kelasCount:0 } };
     data.grades.forEach(function(g) {
       var classes = g.classes.filter(function(c) {
         var text = (c.kelas + ' ' + c.kode + ' ' + (c.waliKelas || '')).toLowerCase();
         return text.indexOf(q) !== -1;
       });
       if (classes.length === 0) return;
-      var L=0,P=0,jml=0;
-      classes.forEach(function(c){L+=c.L;P+=c.P;jml+=c.jumlah;});
+      var L=0,P=0,jml=0,kosong=0;
+      classes.forEach(function(c){L+=c.L;P+=c.P;jml+=c.jumlah;kosong+=(c.lpKosong||0);});
       filtered.grades.push({ grade:g.grade, sheetName:g.sheetName, classes:classes,
-        subtotal:{L:L,P:P,jumlah:jml,kelasCount:classes.length} });
+        subtotal:{L:L,P:P,jumlah:jml,lpKosong:kosong,kelasCount:classes.length} });
       filtered.grandTotal.L+=L; filtered.grandTotal.P+=P;
-      filtered.grandTotal.jumlah+=jml; filtered.grandTotal.kelasCount+=classes.length;
+      filtered.grandTotal.jumlah+=jml; filtered.grandTotal.lpKosong+=kosong;
+      filtered.grandTotal.kelasCount+=classes.length;
     });
     data = filtered;
   }
 
   // Sheet 1: REKAP PER KELAS
-  var rows = [['No','Kelas','Laki-laki','Perempuan','Jumlah','Nama Wali Kelas']];
+  var rows = [['No','Kelas','Laki-laki','Perempuan','Jumlah','L/P Belum Diisi','Nama Wali Kelas']];
   var no = 1;
   data.grades.forEach(function(g) {
     // Baris header tingkat
-    rows.push(['', 'TINGKAT ' + g.grade, '', '', '', '']);
+    rows.push(['', 'TINGKAT ' + g.grade, '', '', '', '', '']);
     g.classes.forEach(function(c) {
-      rows.push([no++, c.kelas, c.L, c.P, c.jumlah, c.waliKelas || '']);
+      rows.push([no++, c.kelas, c.L, c.P, c.jumlah, (c.lpKosong||0), c.waliKelas || '']);
     });
     rows.push(['', 'SUB TOTAL TINGKAT ' + g.grade, g.subtotal.L, g.subtotal.P,
-               g.subtotal.jumlah, '']);
+               g.subtotal.jumlah, (g.subtotal.lpKosong||0), '']);
   });
   rows.push(['', 'GRAND TOTAL', data.grandTotal.L, data.grandTotal.P,
-             data.grandTotal.jumlah, '']);
+             data.grandTotal.jumlah, (data.grandTotal.lpKosong||0), '']);
 
   var ws1 = XLSX.utils.aoa_to_sheet(rows);
-  ws1['!cols'] = [{wch:5},{wch:14},{wch:12},{wch:12},{wch:10},{wch:34}];
+  ws1['!cols'] = [{wch:5},{wch:14},{wch:12},{wch:12},{wch:10},{wch:14},{wch:34}];
 
   // Sheet 2: REKAP JUMLAH SISWA
-  var rows2 = [['No','Tingkat','Jumlah Kelas','Laki-laki','Perempuan','Total Siswa']];
+  var rows2 = [['No','Tingkat','Jumlah Kelas','Laki-laki','Perempuan','Total Siswa','L/P Belum Diisi']];
   data.grades.forEach(function(g, idx) {
     rows2.push([idx+1, 'Tingkat ' + g.grade, g.subtotal.kelasCount, g.subtotal.L,
-                g.subtotal.P, g.subtotal.jumlah]);
+                g.subtotal.P, g.subtotal.jumlah, (g.subtotal.lpKosong||0)]);
   });
   rows2.push(['', 'GRAND TOTAL', data.grandTotal.kelasCount, data.grandTotal.L,
-              data.grandTotal.P, data.grandTotal.jumlah]);
+              data.grandTotal.P, data.grandTotal.jumlah, (data.grandTotal.lpKosong||0)]);
   var ws2 = XLSX.utils.aoa_to_sheet(rows2);
-  ws2['!cols'] = [{wch:5},{wch:14},{wch:14},{wch:12},{wch:12},{wch:14}];
+  ws2['!cols'] = [{wch:5},{wch:14},{wch:14},{wch:12},{wch:12},{wch:14},{wch:14}];
 
   var wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws1, 'Rekap Per Kelas');
@@ -3128,15 +3435,11 @@ function renderPiket(ruangList) {
     return;
   }
 
-  // Jadwal piket (siklus 16 baris per ruang)
-  var jadwal = [
-    { hari: 'Sabtu',  tanggal: '5 Desember 2026',  jumlah: 2 },
-    { hari: 'Senin',  tanggal: '7 Desember 2026',  jumlah: 3 },
-    { hari: 'Selasa', tanggal: '8 Desember 2026',  jumlah: 3 },
-    { hari: 'Rabu',   tanggal: '9 Desember 2026',  jumlah: 3 },
-    { hari: 'Kamis',  tanggal: '10 Desember 2026', jumlah: 3 },
-    { hari: "Jum'at", tanggal: '11 Desember 2026', jumlah: 2 }
-  ];
+  // Jadwal piket — diturunkan dari SCHEDULE_KARTU (sumber: sheet JADWALPELAJARAN).
+  // jumlah = banyak session hari tsb (cocok dgn struktur kode.gs).
+  var jadwal = (SCHEDULE_KARTU || []).map(function(d) {
+    return { hari: d.hariPendek || '', tanggal: d.tanggal || '', jumlah: (d.sessions || []).length };
+  });
   var jadwalFlat = [];
   jadwal.forEach(function(j) {
     for (var k = 0; k < j.jumlah; k++) jadwalFlat.push({ hari: j.hari, tanggal: j.tanggal });
@@ -3191,15 +3494,10 @@ function downloadPiketExcel() {
     return;
   }
 
-  // Susun jadwal piket (siklus 16 hari)
-  var jadwal = [
-    { hari: 'Sabtu',  tanggal: '5 Desember 2026',  jumlah: 2 },
-    { hari: 'Senin',  tanggal: '7 Desember 2026',  jumlah: 3 },
-    { hari: 'Selasa', tanggal: '8 Desember 2026',  jumlah: 3 },
-    { hari: 'Rabu',   tanggal: '9 Desember 2026',  jumlah: 3 },
-    { hari: 'Kamis',  tanggal: '10 Desember 2026', jumlah: 3 },
-    { hari: "Jum'at", tanggal: '11 Desember 2026', jumlah: 2 }
-  ];
+  // Susun jadwal piket — diturunkan dari SCHEDULE_KARTU (sumber: sheet JADWALPELAJARAN)
+  var jadwal = (SCHEDULE_KARTU || []).map(function(d) {
+    return { hari: d.hariPendek || '', tanggal: d.tanggal || '', jumlah: (d.sessions || []).length };
+  });
   var jadwalFlat = [];
   jadwal.forEach(function(j) {
     for (var k = 0; k < j.jumlah; k++) jadwalFlat.push({ hari: j.hari, tanggal: j.tanggal });
@@ -5343,6 +5641,7 @@ function setupTabs() {
 
       // Auto-load data saat tab dibuka
       if (tab === 'dashboard' && !state.dataDashboard) loadDataDashboard();
+      if (tab === 'jadwal') loadDataJadwal(false);
       if (tab === 'label' && !state.dataLabel) loadDataLabel();
       if (tab === 'label4' && !state.dataLabel4) loadDataLabel4();
       if (tab === 'labelsoal' && !state.dataLabelSoal) loadDataLabelSoal();
@@ -5770,6 +6069,22 @@ document.addEventListener('DOMContentLoaded', function() {
   setupSearch();
   fillConfigForm();
   loadDataLabel(); // auto-load tab pertama
+  // Muat jadwal dari sheet JADWALPELAJARAN di background. SCHEDULE_KARTU akan
+  // di-override saat data sampai; tab yang sudah kebuka (Label Soal/Kartu/Piket)
+  // akan re-render otomatis bila dibuka kembali.
+  loadJadwal(function(err, result) {
+    if (!err && result && result.jadwal) {
+      // Re-render tab Label Soal bila datanya sudah ada
+      if (state.dataLabelSoal) {
+        state.dataLabelSoal = buildLabelSoalList();
+        applyLabelSoalFilter();
+      }
+      // Re-render daftar piket bila sudah dimuat
+      if (state.dataPeserta) {
+        renderPiket(state.dataPeserta.ruangList);
+      }
+    }
+  });
 });
 </script>
 
