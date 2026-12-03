@@ -1555,11 +1555,12 @@
   .denah-half.empty { color: #d1d8dd; font-weight: 400; }
 
   /* Baris belakang: kotak PENGAWAS (bawah, proporsional — selebar teks + sedikit) */
+  /* Jarak ~2 baris kursi (60px×2) antara PENGAWAS & baris meja siswa terdepan. */
   .denah-table td.denah-pengawas-wrap {
     border: none;
     background: transparent;
     text-align: center; /* pusatkan kotak di tengah baris */
-    padding: 6px 0 2px;
+    padding: 120px 0 4px;
   }
   .denah-table td.denah-pengawas-wrap .denah-pengawas {
     display: inline-block;
@@ -2670,7 +2671,7 @@
       </div>
       <!-- Info ringkas -->
       <div class="about-body">
-        <div class="info-row"><span class="lbl">Versi</span><span class="val">2.7</span></div>
+        <div class="info-row"><span class="lbl">Versi</span><span class="val">2.8</span></div>
         <div class="info-row"><span class="lbl">Build</span><span class="val">3 Desember 2026</span></div>
         <div class="info-row"><span class="lbl">Sekolah</span><span class="val">SMP Negeri 1 Moga</span></div>
       </div>
@@ -2682,7 +2683,7 @@
       <div class="about-foot">© 2026 · SMP Negeri 1 Moga</div>
     </div>
     <div class="modal-footer" style="padding:14px 22px 20px;">
-      <button class="btn btn-primary" onclick="closeAboutModal()" style="width:100%;background:#2F5496;color:#fff;padding:11px;border-radius:10px;font-weight:700;border:none;cursor:pointer;text-align:center;">Tutup</button>
+      <button class="btn btn-primary" onclick="closeAboutModal()" style="width:100%;background:#2F5496;color:#fff;padding:11px;border-radius:10px;font-weight:700;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;">Tutup</button>
     </div>
   </div>
 </div>
