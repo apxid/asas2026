@@ -45,7 +45,22 @@
     align-items: center;
     gap: 10px;
   }
-  .header h1 .icon { font-size: 28px; }
+  .header h1 .icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 auto;
+  }
+  .header h1 .icon img {
+    width: 32px;
+    height: 32px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.5);
+    vertical-align: middle;
+  }
   .header .event-info {
     font-size: 13px;
     opacity: 0.95;
@@ -1716,6 +1731,7 @@
     width: 100%;
     border-collapse: collapse;
     font-size: 14px;
+    table-layout: fixed; /* kolom konsisten antar kelas 7/8/9 */
   }
   .table-rekap thead th {
     background: #eef2f7;
@@ -1726,12 +1742,16 @@
     border-bottom: 2px solid #d4dae3;
     font-size: 13px;
   }
-  .table-rekap thead th.col-kelas { text-align: left; padding-left: 16px; }
+  /* Lebar kolom tetap supaya kelas 7/8/9 sama rapi */
+  .table-rekap thead th.col-no    { width: 60px; }
+  .table-rekap thead th.col-kelas { width: 110px; text-align: left; padding-left: 16px; }
+  .table-rekap thead th.col-num   { width: 110px; }   /* Laki-laki / Perempuan / Jumlah */
   .table-rekap thead th.col-wali  { text-align: left; }
   .table-rekap tbody td {
     padding: 9px 8px;
     text-align: center;
     border-bottom: 1px solid #eef0f4;
+    word-break: break-word;
   }
   .table-rekap tbody td.col-kelas {
     text-align: left;
@@ -1858,7 +1878,7 @@
 <!-- ============ HEADER ============ -->
 <div class="header">
   <div class="header-inner">
-    <h1><span class="icon">🎓</span> Asas Kelas - Data Peserta</h1>
+    <h1><span class="icon"><img src="https://yanuar-moga.github.io/assets/logo.jpg" alt="Logo" onerror="this.style.display='none'"></span> Asas Kelas - Data Peserta</h1>
     <div class="header-right">
       <div class="event-info" id="eventInfo">
         <strong id="evNamaSekolah">SMP Negeri 1 Moga</strong><br>
@@ -1948,7 +1968,6 @@
             <th>Laki-laki</th>
             <th>Perempuan</th>
             <th>Total Siswa</th>
-            <th>L/P Belum Diisi</th>
           </tr>
         </thead>
         <tbody id="tbodyGrandTotal">
@@ -2651,7 +2670,7 @@
       </div>
       <!-- Info ringkas -->
       <div class="about-body">
-        <div class="info-row"><span class="lbl">Versi</span><span class="val">2.6</span></div>
+        <div class="info-row"><span class="lbl">Versi</span><span class="val">2.7</span></div>
         <div class="info-row"><span class="lbl">Build</span><span class="val">3 Desember 2026</span></div>
         <div class="info-row"><span class="lbl">Sekolah</span><span class="val">SMP Negeri 1 Moga</span></div>
       </div>
@@ -2663,7 +2682,7 @@
       <div class="about-foot">© 2026 · SMP Negeri 1 Moga</div>
     </div>
     <div class="modal-footer" style="padding:14px 22px 20px;">
-      <button class="btn btn-primary" onclick="closeAboutModal()" style="width:100%;background:#2F5496;color:#fff;padding:11px;border-radius:10px;font-weight:700;border:none;cursor:pointer;">Tutup</button>
+      <button class="btn btn-primary" onclick="closeAboutModal()" style="width:100%;background:#2F5496;color:#fff;padding:11px;border-radius:10px;font-weight:700;border:none;cursor:pointer;text-align:center;">Tutup</button>
     </div>
   </div>
 </div>
@@ -3574,11 +3593,11 @@ function renderDashboard(data) {
     html += '</div>';
     html += '<div class="table-wrap"><table class="table-rekap">';
     html += '<thead><tr>';
-    html += '<th style="width:50px;">No</th>';
+    html += '<th class="col-no">No</th>';
     html += '<th class="col-kelas">Kelas</th>';
-    html += '<th>Laki-laki</th>';
-    html += '<th>Perempuan</th>';
-    html += '<th>Jumlah</th>';
+    html += '<th class="col-num">Laki-laki</th>';
+    html += '<th class="col-num">Perempuan</th>';
+    html += '<th class="col-num">Jumlah</th>';
     html += '<th class="col-wali">Nama Wali Kelas</th>';
     html += '</tr></thead><tbody>';
     g.classes.forEach(function(c, idx) {
@@ -3612,7 +3631,6 @@ function renderDashboard(data) {
   var tfoot = document.getElementById('tfootGrandTotal');
   var ghtml = '';
   data.grades.forEach(function(g, idx) {
-    var sk = g.subtotal.lpKosong || 0;
     ghtml += '<tr>';
     ghtml += '<td>' + (idx + 1) + '</td>';
     ghtml += '<td>Tingkat ' + g.grade + '</td>';
@@ -3620,18 +3638,15 @@ function renderDashboard(data) {
     ghtml += '<td>' + (g.subtotal.L || 0) + '</td>';
     ghtml += '<td>' + (g.subtotal.P || 0) + '</td>';
     ghtml += '<td>' + (g.subtotal.jumlah || 0) + '</td>';
-    ghtml += '<td>' + (sk > 0 ? '<span class="badge-warn">' + sk + '</span>' : '0') + '</td>';
     ghtml += '</tr>';
   });
   tbody.innerHTML = ghtml;
-  var gk = data.grandTotal.lpKosong || 0;
   tfoot.innerHTML =
     '<td colspan="2">GRAND TOTAL</td>' +
     '<td>' + (data.grandTotal.kelasCount || 0) + '</td>' +
     '<td>' + (data.grandTotal.L || 0) + '</td>' +
     '<td>' + (data.grandTotal.P || 0) + '</td>' +
-    '<td>' + (data.grandTotal.jumlah || 0) + '</td>' +
-    '<td>' + (gk > 0 ? '<span class="badge-warn">' + gk + '</span>' : '0') + '</td>';
+    '<td>' + (data.grandTotal.jumlah || 0) + '</td>';
   gtBox.style.display = 'block';
 }
 
@@ -3683,15 +3698,15 @@ function exportDashboardExcel() {
   ws1['!cols'] = [{wch:5},{wch:14},{wch:12},{wch:12},{wch:10},{wch:14},{wch:34}];
 
   // Sheet 2: REKAP JUMLAH SISWA
-  var rows2 = [['No','Tingkat','Jumlah Kelas','Laki-laki','Perempuan','Total Siswa','L/P Belum Diisi']];
+  var rows2 = [['No','Tingkat','Jumlah Kelas','Laki-laki','Perempuan','Total Siswa']];
   data.grades.forEach(function(g, idx) {
     rows2.push([idx+1, 'Tingkat ' + g.grade, g.subtotal.kelasCount, g.subtotal.L,
-                g.subtotal.P, g.subtotal.jumlah, (g.subtotal.lpKosong||0)]);
+                g.subtotal.P, g.subtotal.jumlah]);
   });
   rows2.push(['', 'GRAND TOTAL', data.grandTotal.kelasCount, data.grandTotal.L,
-              data.grandTotal.P, data.grandTotal.jumlah, (data.grandTotal.lpKosong||0)]);
+              data.grandTotal.P, data.grandTotal.jumlah]);
   var ws2 = XLSX.utils.aoa_to_sheet(rows2);
-  ws2['!cols'] = [{wch:5},{wch:14},{wch:14},{wch:12},{wch:12},{wch:14},{wch:14}];
+  ws2['!cols'] = [{wch:5},{wch:14},{wch:14},{wch:12},{wch:12},{wch:14}];
 
   var wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws1, 'Rekap Per Kelas');
