@@ -1777,6 +1777,7 @@
   <div class="nav-tabs-inner">
     <button class="tab-btn active" data-tab="dashboard">📊 Dashboard</button>
     <button class="tab-btn" data-tab="jadwal">📅 Jadwal</button>
+    <button class="tab-btn" data-tab="ruang">🏫 Pembagian Ruang</button>
     <button class="tab-btn" data-tab="label">🏷️ Label Kaca</button>
     <button class="tab-btn" data-tab="label4">🪟 Label 4 Kolom</button>
     <button class="tab-btn" data-tab="labelsoal">📋 Label Soal</button>
@@ -1892,6 +1893,36 @@
     <div id="jadwalStatus" class="dash-status" style="display:none;"></div>
     <div id="jadwalContent">
       <div class="loading"><div class="spinner"></div>Memuat jadwal...</div>
+    </div>
+  </div>
+
+  <!-- ============ TAB: PEMBAGIAN RUANG ============ -->
+  <div id="tab-ruang" class="tab-content">
+    <div class="stat-grid">
+      <div class="stat-card info">
+        <div class="label">Total Ruang</div>
+        <div class="value" id="ruangStatTotal">-</div>
+      </div>
+      <div class="stat-card" style="background:linear-gradient(135deg,#2F80ED,#56CCF2);color:#fff;">
+        <div class="label">Total Peserta</div>
+        <div class="value" id="ruangStatPeserta">-</div>
+      </div>
+      <div class="stat-card success">
+        <div class="label">Kapasitas Maks/ruang</div>
+        <div class="value" id="ruangStatMaks">-</div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="search-box">
+        <input type="text" id="searchRuang" placeholder="Cari ruang / bangunan / kelas..." oninput="applyRuangFilter()">
+      </div>
+      <button class="btn btn-secondary" onclick="loadDataRuang()">🔄 Muat Data</button>
+      <button class="btn btn-success" onclick="exportRuangExcel()">📥 Export Excel</button>
+      <button class="btn btn-primary" onclick="printRuang()">🖨️ Cetak</button>
+    </div>
+    <div id="ruangStatus" class="dash-status" style="display:none;"></div>
+    <div id="ruangContent">
+      <div class="loading"><div class="spinner"></div>Klik "Muat Data" untuk memuat pembagian ruang...</div>
     </div>
   </div>
 
@@ -2569,6 +2600,7 @@ var state = {
   labelSoalFiltered: null, // daftar label soal setelah filter
   dataJadwal: null,    // hasil apiGetJadwalPelajaran (jadwal dari sheet)
   dataPeserta: null,   // data dari apiGetDataPeserta
+  dataRuang: null,     // ruangList untuk tab Pembagian Ruang (sumber sama dgn dataPeserta)
   dataKartu: null,     // daftar peserta yang sudah di-flatten untuk kartu
   kartuFiltered: null, // daftar peserta setelah filter
   kartuPage: 1,        // halaman preview kartu saat ini
@@ -2783,6 +2815,209 @@ function printJadwal() {
   printArea.innerHTML = html;
   var w = window.open('', '_blank');
   w.document.write('<html><head><title>Jadwal ASAS</title></head><body>' + html + '</body></html>');
+  w.document.close();
+  w.focus();
+  setTimeout(function() { w.print(); }, 300);
+}
+
+// ============================================================
+// ===== TAB: PEMBAGIAN RUANG =====
+// ============================================================
+// Sumber data: apiGetDataPeserta (ruangList). Tiap ruang punya kelasA, kelasB,
+// listA (peserta kelas A), listB (peserta kelas B). Tiap list = [{noPes,nama}].
+//
+// Tampilkan: NO | RUANGAN DIPAKAI | KELAS | JUMLAH PESERTA | NOMOR PESERTA (rentang)
+// - NO: urut 1..N
+// - RUANGAN DIPAKAI: kode ruang (mis. "R1") + bangunan (mis. "Gedung Utama")
+// - KELAS: kelasA (+ kelasB bila ada, dipisah " / ")
+// - JUMLAH PESERTA: listA.length + listB.length
+// - NOMOR PESERTA (rentang): "minNo - maxNo" dari seluruh peserta di ruang tsb
+
+// Helper: dapatkan rentang noPes dari sebuah ruang.
+function rentangNoPes(ruang) {
+  var all = [];
+  if (ruang.listA) ruang.listA.forEach(function(p) { if (p.noPes) all.push(String(p.noPes).trim()); });
+  if (ruang.listB) ruang.listB.forEach(function(p) { if (p.noPes) all.push(String(p.noPes).trim()); });
+  if (all.length === 0) return '-';
+  // Hanya anggap numerik bila SEMUA noPes murni digit (mis. "7001").
+  // Jangan pakai parseInt("9A01")=9 (menyesatkan). Format "9A01" dianggap teks.
+  var allNum = all.every(function(s) { return /^\d+$/.test(s); });
+  if (allNum) {
+    var nums = all.map(function(s) { return parseInt(s, 10); });
+    var mn = Math.min.apply(null, nums);
+    var mx = Math.max.apply(null, nums);
+    return (mn === mx) ? String(mn) : (mn + ' - ' + mx);
+  }
+  // Fallback: urut string
+  all.sort();
+  var first = all[0], last = all[all.length - 1];
+  return (first === last) ? first : (first + ' - ' + last);
+}
+
+function loadDataRuang() {
+  var content = document.getElementById('ruangContent');
+  var statusEl = document.getElementById('ruangStatus');
+  if (content) content.innerHTML = '<div class="loading"><div class="spinner"></div>Memuat pembagian ruang...</div>';
+  if (statusEl) statusEl.style.display = 'none';
+
+  // Reuse apiGetDataPeserta (sama sumbernya dgn tab Daftar Piket)
+  callApi('apiGetDataPeserta', function(err, result) {
+    if (err || !result || !result.success || !result.ruangList) {
+      if (content) content.innerHTML = '<div class="error-msg" style="display:block;">Gagal memuat: ' +
+        escapeHtml((err && err.message) || err || 'unknown') +
+        '<br><br><button class="btn btn-primary" onclick="loadDataRuang()">🔄 Coba lagi</button></div>';
+      return;
+    }
+    state.dataRuang = result.ruangList;
+    state.eventInfo = result.eventInfo;
+    updateEventInfo();
+    renderRuang(result.ruangList);
+  });
+}
+
+function renderRuang(ruangList) {
+  var content = document.getElementById('ruangContent');
+  if (!content) return;
+  if (!ruangList || ruangList.length === 0) {
+    content.innerHTML = '<div class="error-msg" style="display:block;">Tidak ada data ruang.</div>';
+    return;
+  }
+
+  // Stat cards
+  var totalPeserta = 0, maksKap = 0;
+  ruangList.forEach(function(r) {
+    var n = (r.listA ? r.listA.length : 0) + (r.listB ? r.listB.length : 0);
+    totalPeserta += n;
+    if (n > maksKap) maksKap = n;
+  });
+  document.getElementById('ruangStatTotal').textContent = ruangList.length + ' ruang';
+  document.getElementById('ruangStatPeserta').textContent = totalPeserta + ' siswa';
+  document.getElementById('ruangStatMaks').textContent = maksKap + ' /ruang';
+
+  // Status bar
+  var statusEl = document.getElementById('ruangStatus');
+  if (statusEl) {
+    var html2 = '🏫 <b>Sumber:</b> Sheet RUANG_UJIAN di spreadsheet · ' +
+      ruangList.length + ' ruang · ' + totalPeserta + ' peserta';
+    statusEl.innerHTML = html2;
+    statusEl.style.display = 'flex';
+  }
+
+  // Tabel
+  var html = '<div class="dash-grade-block"><div class="dash-grade-header grade8">' +
+    '<span>🏫 PEMBAGIAN RUANG UJIAN</span><span class="pill">' + ruangList.length +
+    ' ruang</span></div>';
+  html += '<div class="table-wrap"><table class="table-rekap" id="tabelRuang"><thead><tr>';
+  html += '<th style="width:50px;">NO</th>';
+  html += '<th class="col-kelas">RUANGAN DIPAKAI</th>';
+  html += '<th>KELAS</th>';
+  html += '<th>JUMLAH PESERTA</th>';
+  html += '<th>NOMOR PESERTA (rentang)</th>';
+  html += '</tr></thead><tbody>';
+  ruangList.forEach(function(r, idx) {
+    var n = (r.listA ? r.listA.length : 0) + (r.listB ? r.listB.length : 0);
+    var kelasLabel = r.kelasA || '';
+    if (r.kelasB) kelasLabel += (kelasLabel ? ' / ' : '') + r.kelasB;
+    var ruangLabel = escapeHtml(r.ruang || '');
+    if (r.bangunan) ruangLabel += '<br><span style="font-size:11px;color:#6c7a89;font-weight:400;">' + escapeHtml(r.bangunan) + '</span>';
+    html += '<tr data-search="' + escapeAttr(((r.ruang||'') + ' ' + (r.bangunan||'') + ' ' + (r.kelasA||'') + ' ' + (r.kelasB||'')).toLowerCase()) + '">';
+    html += '<td>' + (idx + 1) + '</td>';
+    html += '<td class="col-kelas">' + ruangLabel + '</td>';
+    html += '<td>' + escapeHtml(kelasLabel || '-') + '</td>';
+    html += '<td><span class="badge-jml">' + n + '</span></td>';
+    html += '<td><span class="badge-l">' + escapeHtml(rentangNoPes(r)) + '</span></td>';
+    html += '</tr>';
+  });
+  // Grand total baris
+  html += '<tr class="dash-subtotal"><td colspan="3" style="text-align:right;padding-right:16px;">GRAND TOTAL</td>';
+  html += '<td><span class="badge-jml">' + totalPeserta + '</span></td><td></td></tr>';
+  html += '</tbody></table></div></div>';
+  content.innerHTML = html;
+}
+
+function applyRuangFilter() {
+  var q = (document.getElementById('searchRuang').value || '').toLowerCase().trim();
+  var rows = document.querySelectorAll('#tabelRuang tbody tr[data-search]');
+  var visible = 0;
+  rows.forEach(function(tr) {
+    // Lewati baris grand total (td colspan)
+    if (tr.classList.contains('dash-subtotal')) return;
+    var hay = tr.getAttribute('data-search') || '';
+    var show = !q || hay.indexOf(q) !== -1;
+    tr.style.display = show ? '' : 'none';
+    if (show) visible++;
+  });
+  // Renumber visible rows
+  var n = 0;
+  rows.forEach(function(tr) {
+    if (tr.classList.contains('dash-subtotal')) return;
+    if (tr.style.display !== 'none') {
+      n++;
+      var td = tr.querySelector('td:first-child');
+      if (td) td.textContent = n;
+    }
+  });
+}
+
+function exportRuangExcel() {
+  if (!state.dataRuang || !state.dataRuang.length) {
+    alert('Data belum dimuat. Klik "Muat Data" dulu.');
+    return;
+  }
+  if (typeof XLSX === 'undefined') { alert('Library SheetJS belum termuat.'); return; }
+  var rows = [['NO', 'RUANGAN DIPAKAI', 'KELAS', 'JUMLAH PESERTA', 'NOMOR PESERTA (rentang)']];
+  state.dataRuang.forEach(function(r, idx) {
+    var n = (r.listA ? r.listA.length : 0) + (r.listB ? r.listB.length : 0);
+    var kelasLabel = r.kelasA || '';
+    if (r.kelasB) kelasLabel += (kelasLabel ? ' / ' : '') + r.kelasB;
+    var ruangLabel = (r.ruang || '') + (r.bangunan ? ' (' + r.bangunan + ')' : '');
+    rows.push([idx + 1, ruangLabel, kelasLabel || '-', n, rentangNoPes(r)]);
+  });
+  var ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{wch:6},{wch:24},{wch:16},{wch:16},{wch:24}];
+  var wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Pembagian Ruang');
+  XLSX.writeFile(wb, 'Pembagian_Ruang_ASAS.xlsx');
+}
+
+function printRuang() {
+  if (!state.dataRuang || !state.dataRuang.length) {
+    alert('Data belum dimuat. Klik "Muat Data" dulu.');
+    return;
+  }
+  var ev = state.eventInfo || {};
+  var html = '<div style="font-family:Arial,sans-serif;padding:20px;">';
+  html += '<h2 style="text-align:center;margin:0 0 4px;">PEMBAGIAN RUANG UJIAN</h2>';
+  if (ev.namaSekolah) html += '<p style="text-align:center;margin:0 0 2px;">' + ev.namaSekolah + '</p>';
+  if (ev.eventName) html += '<p style="text-align:center;margin:0 0 16px;">' + ev.eventName + '</p>';
+  html += '<table style="width:100%;border-collapse:collapse;font-size:13px;">';
+  html += '<thead><tr style="background:#2F5496;color:#fff;">';
+  html += '<th style="padding:8px;border:1px solid #ccc;width:6%;">NO</th>';
+  html += '<th style="padding:8px;border:1px solid #ccc;text-align:left;">RUANGAN DIPAKAI</th>';
+  html += '<th style="padding:8px;border:1px solid #ccc;">KELAS</th>';
+  html += '<th style="padding:8px;border:1px solid #ccc;">JUMLAH PESERTA</th>';
+  html += '<th style="padding:8px;border:1px solid #ccc;">NOMOR PESERTA (rentang)</th>';
+  html += '</tr></thead><tbody>';
+  var total = 0;
+  state.dataRuang.forEach(function(r, idx) {
+    var n = (r.listA ? r.listA.length : 0) + (r.listB ? r.listB.length : 0);
+    total += n;
+    var kelasLabel = r.kelasA || '';
+    if (r.kelasB) kelasLabel += (kelasLabel ? ' / ' : '') + r.kelasB;
+    var ruangLabel = (r.ruang || '') + (r.bangunan ? ' - ' + r.bangunan : '');
+    html += '<tr>';
+    html += '<td style="padding:6px 8px;border:1px solid #ccc;text-align:center;">' + (idx + 1) + '</td>';
+    html += '<td style="padding:6px 8px;border:1px solid #ccc;">' + escapeHtml(ruangLabel) + '</td>';
+    html += '<td style="padding:6px 8px;border:1px solid #ccc;text-align:center;">' + escapeHtml(kelasLabel || '-') + '</td>';
+    html += '<td style="padding:6px 8px;border:1px solid #ccc;text-align:center;">' + n + '</td>';
+    html += '<td style="padding:6px 8px;border:1px solid #ccc;text-align:center;">' + escapeHtml(rentangNoPes(r)) + '</td>';
+    html += '</tr>';
+  });
+  html += '<tr style="background:#e8edf5;font-weight:700;"><td colspan="3" style="padding:8px;border:1px solid #ccc;text-align:right;">GRAND TOTAL</td>';
+  html += '<td style="padding:8px;border:1px solid #ccc;text-align:center;">' + total + '</td><td style="border:1px solid #ccc;"></td></tr>';
+  html += '</tbody></table></div>';
+  var w = window.open('', '_blank');
+  w.document.write('<html><head><title>Pembagian Ruang ASAS</title></head><body>' + html + '</body></html>');
   w.document.close();
   w.focus();
   setTimeout(function() { w.print(); }, 300);
@@ -5642,6 +5877,7 @@ function setupTabs() {
       // Auto-load data saat tab dibuka
       if (tab === 'dashboard' && !state.dataDashboard) loadDataDashboard();
       if (tab === 'jadwal') loadDataJadwal(false);
+      if (tab === 'ruang' && !state.dataRuang) loadDataRuang();
       if (tab === 'label' && !state.dataLabel) loadDataLabel();
       if (tab === 'label4' && !state.dataLabel4) loadDataLabel4();
       if (tab === 'labelsoal' && !state.dataLabelSoal) loadDataLabelSoal();
