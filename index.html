@@ -1158,6 +1158,58 @@
     letter-spacing: .2px;
   }
 
+  /* ============ LOGO QUICK PICK (URL Logo Kiri Atas Kartu) ============ */
+  .logo-quick-pick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .logo-quick-pick .lqp-label {
+    font-size: 11px;
+    color: #6c7a89;
+    font-weight: 600;
+  }
+  .logo-quick-pick .lqp-btn {
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #2F5496;
+    background: #eef4fc;
+    border: 1px solid #c7d8ef;
+    border-radius: 16px;
+    cursor: pointer;
+    transition: .15s;
+    white-space: nowrap;
+  }
+  .logo-quick-pick .lqp-btn:hover {
+    background: #dbeafe;
+    border-color: #93b4e8;
+  }
+  .logo-quick-pick .lqp-btn.active {
+    background: #2F5496;
+    color: #fff;
+    border-color: #2F5496;
+  }
+  .logo-quick-pick .lqp-preview {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 4px;
+    font-size: 11px;
+    color: #6c7a89;
+  }
+  .logo-quick-pick .lqp-preview img {
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+    border: 1px solid #e1e8ed;
+    border-radius: 4px;
+    background: #fff;
+    vertical-align: middle;
+  }
+
   /* ============ RESPONSIVE ============ */
   @media (max-width: 768px) {
     .header { padding: 15px 18px; }
@@ -1487,17 +1539,25 @@
   .denah-half.kelas-a { background: #e8f4fd; }
   .denah-half.empty { color: #d1d8dd; font-weight: 400; }
 
-  /* Baris depan: kotak PENGAWAS (posisi tengah, menjangkau seluruh lebar grid) */
-  .denah-table td.denah-pengawas {
+  /* Baris belakang: kotak PENGAWAS (bawah, proporsional — selebar teks + sedikit) */
+  .denah-table td.denah-pengawas-wrap {
+    border: none;
+    background: transparent;
+    text-align: center; /* pusatkan kotak di tengah baris */
+    padding: 6px 0 2px;
+  }
+  .denah-table td.denah-pengawas-wrap .denah-pengawas {
+    display: inline-block;
+    width: 130px;            /* proporsional: "PENGAWAS" + padding kiri/kanan */
     border: 2px solid #000;
     background: #e8f5e9;
     text-align: center;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 800;
     letter-spacing: 2px;
     color: #1b5e20;
-    padding: 14px 8px;
-    height: 44px;
+    padding: 8px 10px;
+    border-radius: 4px;
   }
 
   /* Print area denah */
@@ -2375,6 +2435,12 @@
         <div class="form-group">
           <label>URL Logo Kiri Atas Kartu</label>
           <input type="url" id="cfgCardLogo" value="https://apxid.github.io/informatika/asa26/assets/tut.jpg" placeholder="https://.../logo.jpg">
+          <div class="logo-quick-pick">
+            <span class="lqp-label">Pilih cepat:</span>
+            <button type="button" class="lqp-btn" onclick="pilihLogoKartu('https://apxid.github.io/informatika/asa26/assets/tut.jpg', this)">🏫 Tut Wuri Handayani</button>
+            <button type="button" class="lqp-btn" onclick="pilihLogoKartu('https://apxid.github.io/informatika/asa26/assets/pemalang.png', this)">🛡️ Pemalang</button>
+            <span class="lqp-preview" id="lqpPreview"></span>
+          </div>
         </div>
         <div class="form-group">
           <label>Tanggal di Kartu (TTD)</label>
@@ -2585,7 +2651,7 @@
       </div>
       <!-- Info ringkas -->
       <div class="about-body">
-        <div class="info-row"><span class="lbl">Versi</span><span class="val">2.5</span></div>
+        <div class="info-row"><span class="lbl">Versi</span><span class="val">2.6</span></div>
         <div class="info-row"><span class="lbl">Build</span><span class="val">3 Desember 2026</span></div>
         <div class="info-row"><span class="lbl">Sekolah</span><span class="val">SMP Negeri 1 Moga</span></div>
       </div>
@@ -3169,6 +3235,14 @@ function loadConfig() {
   }
 }
 
+// Pilih cepat URL Logo Kiri Atas Kartu (tombol di Konfigurasi).
+// url = URL logo, btn = elemen tombol yg diklik (opsional, untuk highlight).
+function pilihLogoKartu(url, btn) {
+  var input = document.getElementById('cfgCardLogo');
+  if (input) input.value = url;
+  syncLogoQuickPick();
+}
+
 function saveConfig() {
   var cfg = {
     title: document.getElementById('cfgTitle').value,
@@ -3226,6 +3300,32 @@ function fillConfigForm() {
   document.getElementById('cfgCardLogo').value = c.cardLogo || 'https://apxid.github.io/informatika/asa26/assets/tut.jpg';
   document.getElementById('cfgCardTtd').value = c.cardTtd || 'https://apxid.github.io/informatika/asa26/assets/dariah2.png';
   document.getElementById('cfgCardTtdShow').checked = c.cardTtdShow !== false;
+  // Sinkronkan tombol pilih cepat logo + preview dgn nilai saat ini
+  syncLogoQuickPick();
+}
+
+// Sinkronkan tombol pilih cepat logo (highlight aktif + preview thumbnail)
+// sesuai nilai URL Logo Kiri Atas Kartu saat ini.
+function syncLogoQuickPick() {
+  var url = (document.getElementById('cfgCardLogo').value || '').trim();
+  var btns = document.querySelectorAll('.logo-quick-pick .lqp-btn');
+  var matched = false;
+  btns.forEach(function(b) {
+    var bUrl = b.getAttribute('onclick') || '';
+    // ekstrak URL dari atribut onclick
+    var m = bUrl.match(/'([^']+)'/);
+    b.classList.remove('active');
+    if (m && m[1] === url) { b.classList.add('active'); matched = true; }
+  });
+  var prev = document.getElementById('lqpPreview');
+  if (prev) {
+    if (url) {
+      prev.innerHTML = '<img src="' + url + '" alt="logo" onerror="this.style.display=\'none\'">' +
+        (matched ? ' <span>terpilih</span>' : ' <span>logo kustom</span>');
+    } else {
+      prev.innerHTML = '';
+    }
+  }
 }
 
 // ===== FUNGSI: TAMPILKAN ERROR =====
@@ -5574,10 +5674,6 @@ function renderDenahPageHtml(ruang) {
           ' (' + nB + ' siswa) &nbsp;·&nbsp; Total: ' + (nA + nB) +
           ' siswa &nbsp;·&nbsp; Layout mengular (snake) dari kanan-bawah</div>';
   html += '<table class="denah-table"><tbody>';
-  // Baris depan: kotak PENGAWAS (tengah, menjangkau seluruh lebar grid).
-  // Kolom total = kolomPair + (kolomPair-1) gap = 2*kolomPair - 1.
-  var totalCols = 2 * kolomPair - 1;
-  html += '<tr><td class="denah-pengawas" colspan="' + totalCols + '">PENGAWAS</td></tr>';
   for (var r = 0; r < barisActual; r++) {
     html += '<tr>';
     for (var c = 0; c < kolomPair; c++) {
@@ -5598,11 +5694,18 @@ function renderDenahPageHtml(ruang) {
     }
     html += '</tr>';
   }
+  // Baris belakang (bawah): kotak PENGAWAS — proporsional (selebar teks + sedikit),
+  // posisi tengah. Cell span penuh agar struktur tabel utuh, tapi kotak yg terlihat
+  // dibungkus div inline-block width ~120px (teks "PENGAWAS" + padding) supaya tidak
+  // memanjang sepanjang grid.
+  var totalCols = 2 * kolomPair - 1;
+  html += '<tr><td class="denah-pengawas-wrap" colspan="' + totalCols + '">' +
+          '<div class="denah-pengawas">PENGAWAS</div></td></tr>';
   html += '</tbody></table>';
 
   // Legenda
   html += '<div style="margin-top:14px;display:flex;justify-content:center;gap:20px;font-size:12px;color:#6c7a89;flex-wrap:wrap;">';
-  html += '<span><span style="display:inline-block;width:14px;height:14px;background:#e8f5e9;border:1px solid #000;vertical-align:middle;margin-right:4px;"></span>PENGAWAS (baris depan)</span>';
+  html += '<span><span style="display:inline-block;width:14px;height:14px;background:#e8f5e9;border:1px solid #000;vertical-align:middle;margin-right:4px;"></span>PENGAWAS (baris belakang)</span>';
   html += '<span><span style="display:inline-block;width:14px;height:14px;background:#fff8e1;border:1px solid #000;vertical-align:middle;margin-right:4px;"></span>Kelas B (kiri)</span>';
   html += '<span><span style="display:inline-block;width:14px;height:14px;background:#e8f4fd;border:1px solid #000;vertical-align:middle;margin-right:4px;"></span>Kelas A (kanan)</span>';
   html += '<span style="margin-left:20px;">→ Lorong antar kolom pair</span>';
@@ -5793,6 +5896,11 @@ function exportDenahExcel() {
       aoa.push(row);
     }
 
+    // Baris terakhir: PENGAWAS (baris belakang) — merge penuh, selaras dgn HTML
+    var pengawasRow = [];
+    for (var c = 0; c < cols.length; c++) pengawasRow.push(c === 0 ? 'PENGAWAS' : '');
+    aoa.push(pengawasRow);
+
     // Buat worksheet
     var ws = XLSX.utils.aoa_to_sheet(aoa);
 
@@ -5810,7 +5918,8 @@ function exportDenahExcel() {
     if (totalCols > 1) {
       ws['!merges'] = [
         { s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } }, // title
-        { s: { r: 1, c: 0 }, e: { r: 1, c: totalCols - 1 } }  // subtitle
+        { s: { r: 1, c: 0 }, e: { r: 1, c: totalCols - 1 } }, // subtitle
+        { s: { r: aoa.length - 1, c: 0 }, e: { r: aoa.length - 1, c: totalCols - 1 } } // PENGAWAS
       ];
     }
 
