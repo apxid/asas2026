@@ -1085,53 +1085,77 @@
     text-decoration: underline;
   }
 
-  /* ============ ABOUT MODAL ============ */
-  #aboutModal .modal { max-width: 420px; }
-  .about-box { text-align: center; padding: 8px 0; }
+  /* ============ ABOUT MODAL (minimalis & profesional) ============ */
+  #aboutModal .modal { max-width: 360px; border-radius: 14px; overflow: hidden; }
+  #aboutModal .modal-header { display: none; } /* header diganti dgn hero */
+  .about-box { text-align: center; padding: 0; }
+  .about-box .about-hero {
+    background: linear-gradient(135deg, #2F5496 0%, #1b6ec2 100%);
+    color: #fff;
+    padding: 26px 20px 22px;
+    text-align: center;
+  }
   .about-box .about-logo {
-    width: 88px; height: 88px;
+    width: 64px; height: 64px;
     object-fit: cover;
     border-radius: 50%;
-    border: 3px solid #dbeafe;
-    margin: 0 auto 16px;
+    border: 3px solid rgba(255,255,255,.4);
+    margin: 0 auto 12px;
     display: block;
+    background: #fff;
   }
-  .about-box h2 {
-    font-size: 20px;
-    font-weight: 800;
-    color: #0f2557;
-    margin-bottom: 8px;
+  .about-box .about-name {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: .2px;
+    margin: 0;
+  }
+  .about-box .about-tag {
+    font-size: 11.5px;
+    color: rgba(255,255,255,.85);
+    margin-top: 3px;
+    letter-spacing: .3px;
+  }
+  .about-box .about-body {
+    padding: 16px 22px 4px;
   }
   .about-box .info-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 10px 14px;
-    background: #f9fafb;
-    border-radius: 10px;
-    margin-bottom: 8px;
-    font-size: 13px;
+    padding: 7px 0;
+    border-bottom: 1px solid #f0f2f5;
+    font-size: 12.5px;
   }
-  .about-box .info-row .lbl { font-weight: 700; color: #6c7a89; }
-  .about-box .info-row .val { font-weight: 600; color: #2F5496; }
+  .about-box .info-row:last-child { border-bottom: none; }
+  .about-box .info-row .lbl { color: #6c7a89; font-weight: 500; }
+  .about-box .info-row .val { color: #2c3e50; font-weight: 600; }
   .about-box .link-row {
-    margin-top: 14px;
-    padding: 14px;
-    background: #dbeafe;
-    border-radius: 10px;
+    margin: 12px 22px 0;
+    padding: 10px 14px;
+    background: #f4f7fb;
+    border: 1px solid #e6edf6;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
   }
   .about-box .link-row a {
     color: #1d4ed8;
-    font-weight: 700;
+    font-weight: 600;
     text-decoration: none;
-    font-size: 14px;
+    font-size: 13px;
     word-break: break-all;
   }
   .about-box .link-row a:hover { text-decoration: underline; }
-  .about-box .link-row .copy-hint {
-    font-size: 11px;
-    color: #6c7a89;
-    margin-top: 6px;
+  .about-box .link-row .copy-hint { display: none; }
+  .about-box .about-foot {
+    font-size: 10.5px;
+    color: #9aa5b1;
+    text-align: center;
+    margin: 14px 22px 0;
+    letter-spacing: .2px;
   }
 
   /* ============ RESPONSIVE ============ */
@@ -1462,6 +1486,19 @@
   .denah-half.kelas-b { background: #fff8e1; }
   .denah-half.kelas-a { background: #e8f4fd; }
   .denah-half.empty { color: #d1d8dd; font-weight: 400; }
+
+  /* Baris depan: kotak PENGAWAS (posisi tengah, menjangkau seluruh lebar grid) */
+  .denah-table td.denah-pengawas {
+    border: 2px solid #000;
+    background: #e8f5e9;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: #1b5e20;
+    padding: 14px 8px;
+    height: 44px;
+  }
 
   /* Print area denah */
   .denah-print-only { display: none; }
@@ -2536,41 +2573,30 @@
 
 <div id="aboutModal" class="modal-overlay">
   <div class="modal">
-    <div class="modal-header">
-      <h2>Tentang Aplikasi</h2>
-      <button class="modal-close" onclick="closeAboutModal()">&times;</button>
-    </div>
-    <div class="modal-body">
-      <div class="about-box">
+    <div class="about-box">
+      <!-- Hero: logo + nama aplikasi (header modal diganti) -->
+      <div class="about-hero">
         <img class="about-logo"
              src="https://yanuar-moga.github.io/assets/logo.jpg"
              alt="Logo"
              onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2248%22 fill=%22%23dbeafe%22/><text x=%2250%22 y=%2258%22 text-anchor=%22middle%22 font-size=%2228%22 font-weight=%22bold%22 fill=%22%230f2557%22>SMP</text></svg>';"/>
-        <h2>Aplikasi Cetak ADM ASAS</h2>
-        <div class="info-row">
-          <span class="lbl">Developer</span>
-          <span class="val">MB</span>
-        </div>
-        <div class="info-row">
-          <span class="lbl">Build</span>
-          <span class="val">3 Desember 2026</span>
-        </div>
-        <div class="info-row">
-          <span class="lbl">Versi</span>
-          <span class="val">1.9</span>
-        </div>
-        <div class="info-row">
-          <span class="lbl">Sekolah</span>
-          <span class="val">SMP Negeri 1 Moga</span>
-        </div>
-        <div class="link-row">
-          <div style="font-size:11px;color:#6c7a89;margin-bottom:6px;text-align:left">Link:</div>
-          <a href="https://lynk.id/mb_dprint" target="_blank" rel="noopener">lynk.id/mb_dprint</a>
-          <div class="copy-hint">Klik link untuk membuka di tab baru</div>
-        </div>
+        <div class="about-name">Aplikasi Cetak ADM ASAS</div>
+        <div class="about-tag">Asesmen Sumatif Akhir Semester</div>
       </div>
+      <!-- Info ringkas -->
+      <div class="about-body">
+        <div class="info-row"><span class="lbl">Versi</span><span class="val">2.5</span></div>
+        <div class="info-row"><span class="lbl">Build</span><span class="val">3 Desember 2026</span></div>
+        <div class="info-row"><span class="lbl">Sekolah</span><span class="val">SMP Negeri 1 Moga</span></div>
+      </div>
+      <!-- Link -->
+      <div class="link-row">
+        <span style="font-size:13px;">🔗</span>
+        <a href="https://lynk.id/mb_dprint" target="_blank" rel="noopener">lynk.id/mb_dprint</a>
+      </div>
+      <div class="about-foot">© 2026 · SMP Negeri 1 Moga</div>
     </div>
-    <div class="modal-footer">
+    <div class="modal-footer" style="padding:14px 22px 20px;">
       <button class="btn btn-primary" onclick="closeAboutModal()" style="width:100%;background:#2F5496;color:#fff;padding:11px;border-radius:10px;font-weight:700;border:none;cursor:pointer;">Tutup</button>
     </div>
   </div>
@@ -5548,6 +5574,10 @@ function renderDenahPageHtml(ruang) {
           ' (' + nB + ' siswa) &nbsp;·&nbsp; Total: ' + (nA + nB) +
           ' siswa &nbsp;·&nbsp; Layout mengular (snake) dari kanan-bawah</div>';
   html += '<table class="denah-table"><tbody>';
+  // Baris depan: kotak PENGAWAS (tengah, menjangkau seluruh lebar grid).
+  // Kolom total = kolomPair + (kolomPair-1) gap = 2*kolomPair - 1.
+  var totalCols = 2 * kolomPair - 1;
+  html += '<tr><td class="denah-pengawas" colspan="' + totalCols + '">PENGAWAS</td></tr>';
   for (var r = 0; r < barisActual; r++) {
     html += '<tr>';
     for (var c = 0; c < kolomPair; c++) {
@@ -5571,7 +5601,8 @@ function renderDenahPageHtml(ruang) {
   html += '</tbody></table>';
 
   // Legenda
-  html += '<div style="margin-top:14px;display:flex;justify-content:center;gap:20px;font-size:12px;color:#6c7a89;">';
+  html += '<div style="margin-top:14px;display:flex;justify-content:center;gap:20px;font-size:12px;color:#6c7a89;flex-wrap:wrap;">';
+  html += '<span><span style="display:inline-block;width:14px;height:14px;background:#e8f5e9;border:1px solid #000;vertical-align:middle;margin-right:4px;"></span>PENGAWAS (baris depan)</span>';
   html += '<span><span style="display:inline-block;width:14px;height:14px;background:#fff8e1;border:1px solid #000;vertical-align:middle;margin-right:4px;"></span>Kelas B (kiri)</span>';
   html += '<span><span style="display:inline-block;width:14px;height:14px;background:#e8f4fd;border:1px solid #000;vertical-align:middle;margin-right:4px;"></span>Kelas A (kanan)</span>';
   html += '<span style="margin-left:20px;">→ Lorong antar kolom pair</span>';
