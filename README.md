@@ -22,6 +22,14 @@ asas-kelas-webapp.zip
 └── README.md     (dokumentasi ini)
 ```
 
+> **Catatan v2.9 (PERBAIKAN BUG)**: Ada 2 bug yang diperbaiki:
+>
+> 1. **Bug "Data peserta belum dimuat. Klik Refresh dulu." saat Download Excel Piket** — Penyebab: `state.dataPeserta` diset tidak konsisten. Fungsi `loadDataPeserta()` menyimpannya sebagai array (`result.ruangList`), sedangkan `loadDataKartu()`/`loadDataDenah()` menyimpannya sebagai object (`result`). Pengecekan di `downloadPiketExcel()` memaksa `state.dataPeserta.ruangList` (object property) — jadi gagal saat data dimuat dari tab Piket. **Fix**: Semua load function kini memakai helper `applyPesertaResult(result)` yang menyimpan `state.dataPeserta = result` (object utuh) secara konsisten. Selain itu, bila data belum dimuat saat klik Download, otomatis dipicu `loadDataPeserta()`.
+>
+> 2. **Bug "ganti nama siswa di sheet KELAS9 tidak terupdate di Kartu Peserta"** — Penyebab: Tombol Refresh di tab Piket hanya me-refresh `state.dataPeserta` & render piket, **tidak** me-refresh `state.dataKartu`. Akibatnya, user sudah edit nama di sheet KELAS9 + klik Refresh di tab Piket, tapi saat buka tab Kartu, nama yang tampil masih nama lama (karena `state.dataKartu` tidak di-refresh). **Fix**: Helper `applyPesertaResult(result)` kini me-refresh **semua tab peserta yang sudah dimuat** (Piket, Kartu, Denah, Pembagian Ruang, No Meja) sekaligus — dengan mempertahankan filter/dropdown user. Jadi klik Refresh/Muat Data di salah satu tab → semua tab lain ikut diperbarui. Plus: bila user sudah pernah load salah satu tab peserta, lalu pindah ke tab peserta lain, data langsung dirender dari cache (tanpa API call baru) lewat `ensurePesertaTabLoaded()`.
+>
+> Versi dinaikkan ke 2.9.
+
 > **Catatan v2.8**: (1) **Koreksi tombol Tutup popup About**: di v2.7 pakai `text-align:center` yang tidak efektif (karena `.btn` adalah `inline-flex`); kini diganti `display:flex; align-items:center; justify-content:center;` — teks "Tutup" benar-benar rata tengah sekarang. (2) **Denah Kursi — jarak PENGAWAS**: ditambah jarak ~2 baris kursi (≈128px) antara kotak PENGAWAS (bawah) dan baris meja siswa terdepan, supaya proporsional. Berlaku di preview, print, & PDF. Versi dinaikkan ke 2.8.
 >
 > **Catatan v2.7**: (1) **Dashboard — lebar kolom rekap siswa diratakan** antar kelas 7/8/9: tabel kini pakai `table-layout:fixed` + lebar kolom tetap (No 60px, Kelas 110px, Laki-laki/Perempuan/Jumlah 110px, Nama Wali Kelas sisanya). Nama wali panjang otomatis word-break, tidak menggeser kolom. (2) **Rekap Jumlah Siswa** (grand total): kolom **"L/P Belum Diisi" dihilangkan** (header, body, footer, & Export Excel). (3) **Popup About**: teks tombol **Tutup** kini `text-align:center` (sebelumnya rata kiri). (4) **Simbol aplikasi 🎓** di header diganti **gambar logo** (`https://yanuar-moga.github.io/assets/logo.jpg`, bulat 32px, border putih). Versi dinaikkan ke 2.7.

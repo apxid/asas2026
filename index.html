@@ -2711,7 +2711,7 @@ var state = {
   selectedLabelSoal: new Set(), // ID label yang dipilih untuk print
   labelSoalFiltered: null, // daftar label soal setelah filter
   dataJadwal: null,    // hasil apiGetJadwalPelajaran (jadwal dari sheet)
-  dataPeserta: null,   // data dari apiGetDataPeserta
+  dataPeserta: null,   // data dari apiGetDataPeserta (object: { success, ruangList, eventInfo, ... })
   dataRuang: null,     // ruangList untuk tab Pembagian Ruang (sumber sama dgn dataPeserta)
   dataKartu: null,     // daftar peserta yang sudah di-flatten untuk kartu
   kartuFiltered: null, // daftar peserta setelah filter
@@ -2724,7 +2724,16 @@ var state = {
   dashboardFiltered: null, // rekap setelah filter search
   eventInfo: null,
   config: loadConfig(),
-  selectedRuang: new Set()  // ruang yang dipilih untuk print
+  selectedRuang: new Set(),  // ruang yang dipilih untuk print
+  // ===== Loaded flags (untuk sinkronisasi data lintas tab) =====
+  // Saat user klik Refresh/Muat Data di salah satu tab peserta, semua tab
+  // peserta lain yang SUDAH dimuat akan di-refresh juga, supaya data
+  // selalu sinkron (mis. ganti nama di sheet KELAS9 → semua tab ikut update).
+  piketLoaded: false,
+  kartuLoaded: false,
+  denahLoaded: false,
+  ruangLoaded: false,
+  mejaLoaded: false
 };
 
 // ===== JADWAL ASAS (dipakai di kartu kanan & label soal) =====
@@ -2967,6 +2976,7 @@ function rentangNoPes(ruang) {
 }
 
 function loadDataRuang() {
+  state.ruangLoaded = true; // tandai sudah dimuat agar applyPesertaResult me-refresh ruang
   var content = document.getElementById('ruangContent');
   var statusEl = document.getElementById('ruangStatus');
   if (content) content.innerHTML = '<div class="loading"><div class="spinner"></div>Memuat pembagian ruang...</div>';
@@ -2980,10 +2990,8 @@ function loadDataRuang() {
         '<br><br><button class="btn btn-primary" onclick="loadDataRuang()">🔄 Coba lagi</button></div>';
       return;
     }
-    state.dataRuang = result.ruangList;
-    state.eventInfo = result.eventInfo;
-    updateEventInfo();
-    renderRuang(result.ruangList);
+    // Apply result ke SEMUA tab peserta yang sudah dimuat (ruang + lainnya).
+    applyPesertaResult(result);
   });
 }
 
@@ -3780,8 +3788,117 @@ function updateEventInfo() {
   document.getElementById('evTahun').textContent = state.eventInfo.tahunPelajaran || '2026/2027';
 }
 
+// ===== FUNGSI: APPLY PESERTA RESULT (sinkronisasi lintas tab) =====
+// Dipakai oleh loadDataPeserta / loadDataKartu / loadDataDenah / loadDataRuang /
+// loadDataMeja setelah callApi('apiGetDataPeserta') sukses.
+//
+// Setiap tab peserta memakai sumber data yang sama (apiGetDataPeserta). Supaya
+// saat user klik "Refresh"/"Muat Data" di salah satu tab, semua tab lain yang
+// SUDAH dimuat ikut di-refresh (mis. ganti nama di sheet KELAS9 → kartu, denah,
+// ruang, meja, piket semua dapat data baru), fungsi ini:
+//   1. Update state.dataPeserta = result (object utuh, BUKAN result.ruangList)
+//   2. Update state.eventInfo
+//   3. Re-render setiap tab yang loaded flag-nya true
+//   4. Pertahankan filter/dropdown user sebisa mungkin (kelas, ruang, search)
+//
+// Catatan penting:
+//   - state.dataPeserta harus SELALU berupa object result (punya .ruangList),
+//     BUKAN array ruangList langsung. Ini supaya pengecekan
+//     `state.dataPeserta.ruangList` di downloadPiketExcel() dan re-render
+//     jadwal pasca-load jadwal (line ~6476) bekerja konsisten.
+function applyPesertaResult(result) {
+  if (!result || !result.success) return;
+  var ruangList = result.ruangList || [];
+
+  // ===== 0) Update base state =====
+  state.dataPeserta = result;
+  state.eventInfo = result.eventInfo || state.eventInfo;
+  try { updateEventInfo(); } catch (e) {}
+
+  // ===== 1) Re-render PIKET jika sudah dimuat =====
+  if (state.piketLoaded) {
+    try { renderPiket(ruangList); } catch (e) {}
+  }
+
+  // ===== 2) Update KARTU jika sudah dimuat (pertahankan filter) =====
+  if (state.kartuLoaded) {
+    try {
+      var kelasSel  = document.getElementById('kartuFilterKelas');
+      var ruangSel  = document.getElementById('kartuFilterRuang');
+      var searchInp = document.getElementById('kartuSearch');
+      var prevKelas  = kelasSel  ? kelasSel.value  : 'all';
+      var prevRuang  = ruangSel  ? ruangSel.value  : '';
+      var prevSearch = searchInp ? searchInp.value : '';
+
+      state.dataKartu = flattenPesertaFromRuangList(ruangList);
+      populateKartuRuangDropdown(ruangList);
+
+      // Restore filter values (ruang hanya bila masih ada di dropdown baru)
+      if (kelasSel)  kelasSel.value  = prevKelas || 'all';
+      if (ruangSel && prevRuang) {
+        var rExists = Array.prototype.some.call(ruangSel.options,
+          function(o) { return o.value === prevRuang; });
+        ruangSel.value = rExists ? prevRuang : '';
+      } else if (ruangSel) {
+        ruangSel.value = '';
+      }
+      if (searchInp) searchInp.value = prevSearch;
+
+      applyKartuFilter();
+    } catch (e) {}
+  }
+
+  // ===== 3) Update DENAH jika sudah dimuat (pertahankan pilihan ruang) =====
+  if (state.denahLoaded) {
+    try {
+      var denahSel = document.getElementById('denahFilterRuang');
+      var prevDenahRuang = denahSel ? denahSel.value : 'ALL';
+
+      state.dataDenah = ruangList;
+      populateDenahRuangDropdown(state.dataDenah);
+
+      if (denahSel) {
+        var dExists = Array.prototype.some.call(denahSel.options,
+          function(o) { return o.value === prevDenahRuang; });
+        denahSel.value = dExists ? prevDenahRuang : 'ALL';
+      }
+
+      renderDenahStats();
+      renderDenah();
+    } catch (e) {}
+  }
+
+  // ===== 4) Update RUANG (Pembagian Ruang) jika sudah dimuat =====
+  if (state.ruangLoaded) {
+    try {
+      state.dataRuang = ruangList;
+      renderRuang(ruangList);
+    } catch (e) {}
+  }
+
+  // ===== 5) Update MEJA jika sudah dimuat (pertahankan pilihan ruang) =====
+  if (state.mejaLoaded) {
+    try {
+      var mejaSel = document.getElementById('mejaFilterRuang');
+      var prevMejaRuang = mejaSel ? mejaSel.value : '';
+
+      state.dataMeja = ruangList;
+      populateMejaRuangDropdown(state.dataMeja);
+
+      if (mejaSel) {
+        var mExists = Array.prototype.some.call(mejaSel.options,
+          function(o) { return o.value === prevMejaRuang; });
+        mejaSel.value = mExists ? prevMejaRuang : '';
+      }
+
+      applyMejaFilter();
+    } catch (e) {}
+  }
+}
+
 // ===== FUNGSI: LOAD DATA PESERTA (untuk daftar piket) =====
 function loadDataPeserta() {
+  state.piketLoaded = true; // tandai sudah dimuat agar applyPesertaResult me-render piket
   document.getElementById('piketContainer').innerHTML =
     '<div class="loading"><div class="spinner"></div>Memuat data peserta...</div>';
 
@@ -3792,14 +3909,15 @@ function loadDataPeserta() {
         '<div class="error-msg">Gagal memuat: ' + (err.message || err) + '</div>';
       return;
     }
-    if (!result.success) {
-      showError(result.error);
+    if (!result || !result.success) {
+      showError(result ? result.error : 'Gagal memuat data');
+      document.getElementById('piketContainer').innerHTML =
+        '<div class="error-msg">Gagal memuat: ' + (result ? (result.error || 'unknown') : 'unknown') + '</div>';
       return;
     }
-    state.dataPeserta = result.ruangList;
-    state.eventInfo = result.eventInfo;
-    updateEventInfo();
-    renderPiket(result.ruangList);
+    // Apply result ke SEMUA tab peserta yang sudah dimuat (piket + lainnya).
+    // Ini memastikan ganti nama di sheet KELAS9 → semua tab dapat data baru.
+    applyPesertaResult(result);
     hideError();
   });
 }
@@ -3863,7 +3981,11 @@ function renderPiket(ruangList) {
 // ===== FUNGSI: DOWNLOAD EXCEL DAFTAR PIKET =====
 function downloadPiketExcel() {
   if (!state.dataPeserta || !state.dataPeserta.ruangList || state.dataPeserta.ruangList.length === 0) {
-    alert('Data peserta belum dimuat. Klik Refresh dulu.');
+    // Auto-load data bila belum dimuat, lalu jalankan download setelah data sampai.
+    // Ini mengatasi pesan "Data peserta belum dimuat. Klik Refresh dulu." yang
+    // muncul meski user sudah klik Refresh (karena bug state.dataPeserta lama).
+    alert('Data peserta sedang dimuat otomatis. Silakan klik tombol Download Excel lagi setelah data muncul.');
+    loadDataPeserta();
     return;
   }
   if (typeof XLSX === 'undefined') {
@@ -5074,6 +5196,7 @@ function formatRuangKelas(bangunan) {
 // Memakai apiGetDataPeserta (sama dengan tab Daftar Piket), lalu flatten
 // listA/listB tiap ruang menjadi array peserta tunggal.
 function loadDataKartu() {
+  state.kartuLoaded = true; // tandai sudah dimuat agar applyPesertaResult me-refresh kartu
   var preview = document.getElementById('kartuPreview');
   preview.innerHTML = '<div class="loading"><div class="spinner"></div>Memuat data peserta...</div>';
   callApi('apiGetDataPeserta', function(err, result) {
@@ -5085,13 +5208,8 @@ function loadDataKartu() {
       preview.innerHTML = '<div class="error-msg">❌ ' + escapeHtml((result && result.error) || 'Data tidak tersedia') + '</div>';
       return;
     }
-    state.dataPeserta = result;
-    state.eventInfo = result.eventInfo;
-    // Flatten ruangList -> daftar peserta
-    state.dataKartu = flattenPesertaFromRuangList(result.ruangList || []);
-    state.kartuPage = 1;
-    populateKartuRuangDropdown(result.ruangList || []);
-    applyKartuFilter();
+    // Apply result ke SEMUA tab peserta yang sudah dimuat (kartu + lainnya).
+    applyPesertaResult(result);
   });
 }
 
@@ -5504,6 +5622,7 @@ window.addEventListener('afterprint', function() {
 
 // ===== FUNGSI: LOAD DATA DENAH =====
 function loadDataDenah() {
+  state.denahLoaded = true; // tandai sudah dimuat agar applyPesertaResult me-refresh denah
   var container = document.getElementById('denahContainer');
   container.innerHTML = '<div class="loading"><div class="spinner"></div>Memuat data peserta...</div>';
   callApi('apiGetDataPeserta', function(err, result) {
@@ -5515,13 +5634,8 @@ function loadDataDenah() {
       container.innerHTML = '<div class="error-msg">❌ ' + escapeHtml((result && result.error) || 'Data tidak tersedia') + '</div>';
       return;
     }
-    state.dataDenah = result.ruangList || [];
-    state.dataPeserta = result;
-    state.eventInfo = result.eventInfo;
-    populateDenahRuangDropdown(state.dataDenah);
-    renderDenahStats();
-    // Default: ALL terpilih (sudah di-set di populateDenahRuangDropdown)
-    renderDenah();
+    // Apply result ke SEMUA tab peserta yang sudah dimuat (denah + lainnya).
+    applyPesertaResult(result);
   });
 }
 
@@ -6020,6 +6134,56 @@ function setupSearch() {
   });
 }
 
+// ===== FUNGSI: ENSURE PESERTA TAB LOADED =====
+// Cek apakah tab peserta sudah punya data. Bila belum tapi state.dataPeserta
+// sudah ada (dimuat dari tab lain via applyPesertaResult), render langsung
+// tanpa API call baru. Return true bila data sudah ada, false bila perlu load.
+function ensurePesertaTabLoaded(tab) {
+  if (!state.dataPeserta) return false;
+  var ruangList = state.dataPeserta.ruangList || [];
+  if (tab === 'piket' && !state.piketLoaded) {
+    state.piketLoaded = true;
+    try { renderPiket(ruangList); } catch (e) {}
+    return true;
+  }
+  if (tab === 'kartu' && !state.dataKartu) {
+    state.kartuLoaded = true;
+    state.dataKartu = flattenPesertaFromRuangList(ruangList);
+    try {
+      populateKartuRuangDropdown(ruangList);
+      applyKartuFilter();
+    } catch (e) {}
+    return true;
+  }
+  if (tab === 'denah' && !state.dataDenah) {
+    state.denahLoaded = true;
+    state.dataDenah = ruangList;
+    try {
+      populateDenahRuangDropdown(state.dataDenah);
+      renderDenahStats();
+      renderDenah();
+    } catch (e) {}
+    return true;
+  }
+  if (tab === 'ruang' && !state.dataRuang) {
+    state.ruangLoaded = true;
+    state.dataRuang = ruangList;
+    try { renderRuang(ruangList); } catch (e) {}
+    return true;
+  }
+  if (tab === 'meja' && !state.dataMeja) {
+    state.mejaLoaded = true;
+    state.dataMeja = ruangList;
+    try {
+      populateMejaRuangDropdown(state.dataMeja);
+      applyMejaFilter();
+    } catch (e) {}
+    return true;
+  }
+  // Tab tidak dikenal atau sudah loaded → anggap true (tidak perlu load ulang)
+  return true;
+}
+
 // ===== FUNGSI: TAB SWITCHING =====
 function setupTabs() {
   document.querySelectorAll('.tab-btn').forEach(function(btn) {
@@ -6033,14 +6197,24 @@ function setupTabs() {
       // Auto-load data saat tab dibuka
       if (tab === 'dashboard' && !state.dataDashboard) loadDataDashboard();
       if (tab === 'jadwal') loadDataJadwal(false);
-      if (tab === 'ruang' && !state.dataRuang) loadDataRuang();
       if (tab === 'label' && !state.dataLabel) loadDataLabel();
       if (tab === 'label4' && !state.dataLabel4) loadDataLabel4();
       if (tab === 'labelsoal' && !state.dataLabelSoal) loadDataLabelSoal();
-      if (tab === 'piket' && !state.dataPeserta) loadDataPeserta();
-      if (tab === 'kartu' && !state.dataKartu) loadDataKartu();
-      if (tab === 'denah' && !state.dataDenah) loadDataDenah();
-      if (tab === 'meja' && !state.dataMeja) loadDataMeja();
+      // Tab peserta (piket/kartu/denah/ruang/meja): pakai ensurePesertaTabLoaded
+      // supaya bila data sudah dimuat dari tab lain, langsung render tanpa API call.
+      if (tab === 'piket' && !ensurePesertaTabLoaded('piket')) loadDataPeserta();
+      if (tab === 'kartu' && !ensurePesertaTabLoaded('kartu')) loadDataKartu();
+      if (tab === 'denah' && !ensurePesertaTabLoaded('denah')) loadDataDenah();
+      if (tab === 'ruang' && !ensurePesertaTabLoaded('ruang')) loadDataRuang();
+      if (tab === 'meja' && !ensurePesertaTabLoaded('meja')) loadDataMeja();
+
+      // Saat membuka tab kartu, pastikan skala preview benar. Penting bila
+      // kartu baru saja di-refresh dari tab lain (mis. user klik Refresh di
+      // tab Piket → applyPesertaResult me-render kartu di background saat tab
+      // kartu sedang hidden → clientWidth=0 → transform scale tidak dipasang).
+      if (tab === 'kartu') {
+        setTimeout(scaleCardPreview, 50);
+      }
     });
   });
 }
@@ -6056,6 +6230,7 @@ function setupTabs() {
 
 // ===== LOAD DATA MEJA =====
 function loadDataMeja() {
+  state.mejaLoaded = true; // tandai sudah dimuat agar applyPesertaResult me-refresh meja
   var body = document.getElementById('mejaPreview');
   body.innerHTML = '<div class="loading"><div class="spinner"></div>Memuat data peserta...</div>';
   var pag = document.getElementById('mejaPagination');
@@ -6072,11 +6247,8 @@ function loadDataMeja() {
       body.innerHTML = '<div class="error-msg">Gagal memuat data peserta.</div>';
       return;
     }
-    state.dataMeja = result.ruangList || [];
-    if (result.eventInfo) state.eventInfo = result.eventInfo;
-    if (state.eventInfo) updateEventInfo();
-    populateMejaRuangDropdown(state.dataMeja);
-    applyMejaFilter();
+    // Apply result ke SEMUA tab peserta yang sudah dimuat (meja + lainnya).
+    applyPesertaResult(result);
     hideError();
   });
 }
@@ -6473,7 +6645,10 @@ document.addEventListener('DOMContentLoaded', function() {
       }
       // Re-render daftar piket bila sudah dimuat
       if (state.dataPeserta) {
-        renderPiket(state.dataPeserta.ruangList);
+        // Re-render SEMUA tab peserta yang sudah dimuat (piket/kartu/denah/ruang/meja)
+        // karena SCHEDULE_KARTU baru saja di-update dari sheet JADWALPELAJARAN.
+        // applyPesertaResult akan mempertahankan filter/dropdown user.
+        applyPesertaResult(state.dataPeserta);
       }
     }
   });
