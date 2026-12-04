@@ -1785,6 +1785,7 @@
     font-weight: 700;
     border-top: 2px solid #c9d4e5;
     color: #2c3e50;
+    white-space: nowrap; /* "SUB TOTAL TINGKAT 9" tetap satu baris, tidak wrap */
   }
   .dash-grand-total {
     margin-top: 26px;
@@ -2454,11 +2455,11 @@
       <div class="form-row">
         <div class="form-group">
           <label>URL Logo Kiri Atas Kartu</label>
-          <input type="url" id="cfgCardLogo" value="https://apxid.github.io/informatika/asa26/assets/tut.jpg" placeholder="https://.../logo.jpg">
+          <input type="url" id="cfgCardLogo" value="https://apxid.github.io/informatika/asa26/assets/pemalang.png" placeholder="https://.../logo.jpg">
           <div class="logo-quick-pick">
             <span class="lqp-label">Pilih cepat:</span>
-            <button type="button" class="lqp-btn" onclick="pilihLogoKartu('https://apxid.github.io/informatika/asa26/assets/tut.jpg', this)">🏫 Tut Wuri Handayani</button>
             <button type="button" class="lqp-btn" onclick="pilihLogoKartu('https://apxid.github.io/informatika/asa26/assets/pemalang.png', this)">🛡️ Pemalang</button>
+            <button type="button" class="lqp-btn" onclick="pilihLogoKartu('https://apxid.github.io/informatika/asa26/assets/tut.jpg', this)">🏫 Tut Wuri Handayani</button>
             <span class="lqp-preview" id="lqpPreview"></span>
           </div>
         </div>
@@ -2768,6 +2769,45 @@ var SCHEDULE_KARTU = [
     { waktu:'07.30 - 09.30', mapel:'Matematika', ket:'' },
   ]},
 ];
+
+// ===== DISTRIBUSI PIKET PER HARI (hardcoded) =====
+// Aturan piket: jumlah baris piket per hari TIDAK mengikuti jumlah sesi
+// mapel, melainkan pakai distribusi tetap berikut (total = 16 per ruang):
+//   Sabtu  = 2 anak
+//   Senin  = 3 anak
+//   Selasa = 3 anak
+//   Rabu   = 3 anak
+//   Kamis  = 3 anak
+//   Jum'at = 2 anak
+// HARI & TANGGAL tetap diambil dari SCHEDULE_KARTU (sheet JADWALPELAJARAN),
+// jadi bila admin mengubah tanggal di sheet, kolom Tanggal di Daftar Piket
+// ikut berubah. Hanya JUMLAH BARIS PER HARI yang dikunci sesuai aturan ini.
+// Urutan hari di SCHEDULE_KARTU harus: Sabtu, Senin, Selasa, Rabu, Kamis, Jum'at.
+// Bila jumlah hari di SCHEDULE_KARTU < 6, sisa distribusi diabaikan.
+// Bila jumlah hari > 6, hari ke-7 dst memakai fallback = jumlah sesi hari tsb.
+var PIKET_DISTRIBUTION = [2, 3, 3, 3, 3, 2]; // index 0..5 = hari 1..6 di SCHEDULE_KARTU
+
+// ===== HELPER: Build jadwal piket flat (dipakai renderPiket & downloadPiketExcel) =====
+// Return array of { hari, tanggal } sepanjang distribusi piket (total 16 item
+// bila SCHEDULE_KARTU berisi 6 hari). Item ke-i akan dipakai untuk baris ke-i
+// (0-based) di tabel piket per ruang.
+function buildJadwalPiketFlat() {
+  var jadwalFlat = [];
+  (SCHEDULE_KARTU || []).forEach(function(d, idx) {
+    // Jumlah baris untuk hari ini:
+    //   - Bila ada di PIKET_DISTRIBUTION (idx 0..5), pakai nilai hardcoded.
+    //   - Bila tidak (hari ke-7 dst), fallback ke jumlah sesi mapel hari tsb.
+    var jumlah = (idx < PIKET_DISTRIBUTION.length)
+      ? PIKET_DISTRIBUTION[idx]
+      : (d.sessions || []).length;
+    var hari = d.hariPendek || '';
+    var tanggal = d.tanggal || '';
+    for (var k = 0; k < jumlah; k++) {
+      jadwalFlat.push({ hari: hari, tanggal: tanggal });
+    }
+  });
+  return jadwalFlat;
+}
 
 // ===== LOAD JADWAL dari sheet JADWALPELAJARAN =====
 // Mengisi SCHEDULE_KARTU (runtime) + state.dataJadwal. Dipanggil saat startup
@@ -3251,7 +3291,7 @@ function loadConfig() {
     cardTanggal: 'Moga, 5 Desember 2026',
     cardPrincipal: 'Dariah, S.Pd., M.Pd.',
     cardNip: '197306022007012006',
-    cardLogo: 'https://apxid.github.io/informatika/asa26/assets/tut.jpg',
+    cardLogo: 'https://apxid.github.io/informatika/asa26/assets/pemalang.png',
     cardTtd: 'https://apxid.github.io/informatika/asa26/assets/dariah2.png',
     cardTtdShow: true
   };
@@ -3287,7 +3327,7 @@ function saveConfig() {
     cardTanggal: document.getElementById('cfgCardTanggal').value || 'Moga, 5 Desember 2026',
     cardPrincipal: document.getElementById('cfgCardPrincipal').value || 'Dariah, S.Pd., M.Pd.',
     cardNip: document.getElementById('cfgCardNip').value || '197306022007012006',
-    cardLogo: document.getElementById('cfgCardLogo').value || 'https://apxid.github.io/informatika/asa26/assets/tut.jpg',
+    cardLogo: document.getElementById('cfgCardLogo').value || 'https://apxid.github.io/informatika/asa26/assets/pemalang.png',
     cardTtd: document.getElementById('cfgCardTtd').value || '',
     cardTtdShow: document.getElementById('cfgCardTtdShow').checked
   };
@@ -3325,7 +3365,7 @@ function fillConfigForm() {
   document.getElementById('cfgCardTanggal').value = c.cardTanggal || 'Moga, 5 Desember 2026';
   document.getElementById('cfgCardPrincipal').value = c.cardPrincipal || 'Dariah, S.Pd., M.Pd.';
   document.getElementById('cfgCardNip').value = c.cardNip || '197306022007012006';
-  document.getElementById('cfgCardLogo').value = c.cardLogo || 'https://apxid.github.io/informatika/asa26/assets/tut.jpg';
+  document.getElementById('cfgCardLogo').value = c.cardLogo || 'https://apxid.github.io/informatika/asa26/assets/pemalang.png';
   document.getElementById('cfgCardTtd').value = c.cardTtd || 'https://apxid.github.io/informatika/asa26/assets/dariah2.png';
   document.getElementById('cfgCardTtdShow').checked = c.cardTtdShow !== false;
   // Sinkronkan tombol pilih cepat logo + preview dgn nilai saat ini
@@ -3624,7 +3664,7 @@ function renderDashboard(data) {
     });
     // Subtotal baris
     html += '<tr class="dash-subtotal">';
-    html += '<td colspan="2" style="text-align:right;padding-right:16px;">SUB TOTAL TINGKAT ' + g.grade + '</td>';
+    html += '<td colspan="2" style="text-align:right;padding-right:10px;white-space:nowrap;">SUB TOTAL TINGKAT ' + g.grade + '</td>';
     html += '<td>' + (g.subtotal.L || 0) + '</td>';
     html += '<td>' + (g.subtotal.P || 0) + '</td>';
     html += '<td>' + (g.subtotal.jumlah || 0) + '</td>';
@@ -3930,15 +3970,9 @@ function renderPiket(ruangList) {
     return;
   }
 
-  // Jadwal piket — diturunkan dari SCHEDULE_KARTU (sumber: sheet JADWALPELAJARAN).
-  // jumlah = banyak session hari tsb (cocok dgn struktur kode.gs).
-  var jadwal = (SCHEDULE_KARTU || []).map(function(d) {
-    return { hari: d.hariPendek || '', tanggal: d.tanggal || '', jumlah: (d.sessions || []).length };
-  });
-  var jadwalFlat = [];
-  jadwal.forEach(function(j) {
-    for (var k = 0; k < j.jumlah; k++) jadwalFlat.push({ hari: j.hari, tanggal: j.tanggal });
-  });
+  // Jadwal piket — pakai distribusi hardcoded (2,3,3,3,3,2 = 16 baris per ruang).
+  // HARI & TANGGAL tetap dari SCHEDULE_KARTU (sheet JADWALPELAJARAN).
+  var jadwalFlat = buildJadwalPiketFlat();
 
   var html = '';
   ruangList.forEach(function(r, idx) {
@@ -3993,14 +4027,9 @@ function downloadPiketExcel() {
     return;
   }
 
-  // Susun jadwal piket — diturunkan dari SCHEDULE_KARTU (sumber: sheet JADWALPELAJARAN)
-  var jadwal = (SCHEDULE_KARTU || []).map(function(d) {
-    return { hari: d.hariPendek || '', tanggal: d.tanggal || '', jumlah: (d.sessions || []).length };
-  });
-  var jadwalFlat = [];
-  jadwal.forEach(function(j) {
-    for (var k = 0; k < j.jumlah; k++) jadwalFlat.push({ hari: j.hari, tanggal: j.tanggal });
-  });
+  // Susun jadwal piket — pakai distribusi hardcoded (2,3,3,3,3,2 = 16 baris per ruang).
+  // HARI & TANGGAL tetap dari SCHEDULE_KARTU (sheet JADWALPELAJARAN).
+  var jadwalFlat = buildJadwalPiketFlat();
 
   // Ambil search filter jika ada
   var q = (document.getElementById('searchPiket').value || '').toLowerCase().trim();
@@ -5373,7 +5402,7 @@ function renderLeftCard(s) {
   var c = state.config;
   var roman    = romanFromKelas(s.kelas);
   var kelasSh  = shortKelas(s.kelas);
-  var logo     = c.cardLogo || 'https://apxid.github.io/informatika/asa26/assets/tut.jpg';
+  var logo     = c.cardLogo || 'https://apxid.github.io/informatika/asa26/assets/pemalang.png';
   var ttd      = c.cardTtd || '';
   var ttdShow  = c.cardTtdShow !== false;
   var school   = c.cardSchool || 'SMP Negeri 1 Moga';
@@ -5419,7 +5448,7 @@ function renderLeftCard(s) {
 function renderRightCard(s) {
   var c = state.config;
   var roman   = romanFromKelas(s.kelas);
-  var logo    = c.cardLogo || 'https://apxid.github.io/informatika/asa26/assets/tut.jpg';
+  var logo    = c.cardLogo || 'https://apxid.github.io/informatika/asa26/assets/pemalang.png';
   var school  = c.cardSchool || 'SMP Negeri 1 Moga';
   var year    = c.cardYear || '2026/2027';
 
