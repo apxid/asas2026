@@ -22,6 +22,16 @@ asas-kelas-webapp.zip
 └── README.md     (dokumentasi ini)
 ```
 
+> **Catatan v3.0 (PERBAIKAN BUG)**: Ada 3 perbaikan:
+>
+> 1. **Distribusi Daftar Piket dikembalikan ke 2,3,3,3,3,2 = 16 baris per ruang** — Sejak v2.3, jumlah baris piket per hari mengikuti jumlah sesi mapel di sheet JADWALPELAJARAN (yang totalnya hanya 12 sesi, bukan 16). Akibatnya, kolom HARI & TANGGAL tidak terisi penuh untuk ruang yang punya 16 peserta. **Fix**: Jumlah baris piket per hari kini dikunci ke distribusi hardcoded: Sabtu=2, Senin=3, Selasa=3, Rabu=3, Kamis=3, Jum'at=2 (total=16). HARI & TANGGAL tetap dari sheet JADWALPELAJARAN (jadi bila admin ubah tanggal, kolom Tanggal ikut berubah). Perbaikan ini berlaku di: tab Daftar Piket (web app), Download Excel Piket, dan menu spreadsheet "📋 Buat Daftar Piket" (kode.gs). Konstanta: `PIKET_DISTRIBUTION = [2,3,3,3,3,2]` di index.html, `PIKET_DISTRIBUSI = [2,3,3,3,3,2]` di kode.gs.
+>
+> 2. **Dashboard "SUB TOTAL TINGKAT 9" tidak lagi terpotong ke 2 baris** — Sebelumnya teks "SUB TOTAL TINGKAT 9" di baris subtotal dashboard ter-split jadi "SUB TOTAL TINGKAT" + "9" (wrap) karena cell `colspan=2` (170px) terlalu sempit untuk teks 14px bold. **Fix**: Tambah `white-space:nowrap` + kurangi `padding-right` dari 16px ke 10px pada cell label subtotal. Sekarang "SUB TOTAL TINGKAT 9" tampil sejajar dalam satu baris.
+>
+> 3. **Default logo Kartu Peserta diganti dari Tut Wuri Handayani ke Pemalang** — Semua 6 referensi default/fallback `cardLogo` diubah dari `tut.jpg` ke `pemalang.png`. Tombol pilih cepat Pemalang kini ditempatkan pertama (default aktif). Tombol Tut Wuri Handayani tetap tersedia sebagai opsi kedua.
+>
+> Versi dinaikkan ke 3.0.
+
 > **Catatan v2.9 (PERBAIKAN BUG)**: Ada 2 bug yang diperbaiki:
 >
 > 1. **Bug "Data peserta belum dimuat. Klik Refresh dulu." saat Download Excel Piket** — Penyebab: `state.dataPeserta` diset tidak konsisten. Fungsi `loadDataPeserta()` menyimpannya sebagai array (`result.ruangList`), sedangkan `loadDataKartu()`/`loadDataDenah()` menyimpannya sebagai object (`result`). Pengecekan di `downloadPiketExcel()` memaksa `state.dataPeserta.ruangList` (object property) — jadi gagal saat data dimuat dari tab Piket. **Fix**: Semua load function kini memakai helper `applyPesertaResult(result)` yang menyimpan `state.dataPeserta = result` (object utuh) secara konsisten. Selain itu, bila data belum dimuat saat klik Download, otomatis dipicu `loadDataPeserta()`.
