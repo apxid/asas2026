@@ -1,0 +1,27 @@
+# File sistem / OS
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+
+# Editor / IDE
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# File temporary / build
+*.tmp
+*.bak
+*.log
+node_modules/
+
+# File Excel backup (spreadsheet master tetap di Google Sheets)
+~$*.xlsx
+*.xlsx.backup
+
+# Folder cache
+.cache/
+__pycache__/

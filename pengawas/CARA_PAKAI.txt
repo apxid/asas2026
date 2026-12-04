@@ -1,0 +1,279 @@
+================================================================
+  CARA PAKAI — APLIKASI PENGAWAS ASAS (MULTI-FUNGSI v2.3)
+  SMP Negeri 1 Moga — Dev by MB — Build 29 November 2026
+  Link: lynk.id/mb_dprint
+
+  ARSITEKTUR:
+  - Frontend HTML di-host di GITHUB PAGES
+  - Backend Google Apps Script + Google Sheets di GOOGLE
+  - Semua ID & URL sudah tertanam di kode — SIAP DEPLOY
+
+  PERUBAHAN v2.1:
+  - Menu Cek Bentrok, Perbaikan, PDF dipindah dari index → admin
+  - PIN pengawas = PIN admin (shared di B4)
+  - PIN index (guru) terpisah di B3
+  - Navbar di bawah header (Jadwal/Pengawas/Admin)
+  - Footer hanya tombol About
+  - Warna: Biru SMP, Putih, Kuning OSIS, Abu
+================================================================
+
+KONFIGURASI PRODUCTION (SUDAH DIISI DI KODE):
+  • SPREADSHEET_ID  = 1pimr_wMr757K-9ULJm4_LtWtPbE2GUnoNYvDgdqY50E
+  • APP_URL         = https://script.google.com/macros/s/AKfycbxVF87g_bRXHgmKF5RSReP-tPIq8xoDurUwFQUysrvoEAOV_hxj_6AZoCkkbKunxpH-1g/exec
+
+SISTEM PIN (3 PIN terpisah — semua ANGKA):
+  • PIN index/guru      → sheet CONFIG sel B3 (default: 1234)
+    Dipakai untuk: index.html (guru umum lihat jadwal)
+  • PIN pengawasan      → sheet CONFIG sel B4 (default: 5678)
+    Dipakai untuk: pengawasan.html (input absensi)
+  • PIN admin           → sheet CONFIG sel B5 (default: 9012)
+    Dipakai untuk: admin.html (manajemen lengkap)
+
+  Sesi login disimpan di localStorage (persist across reload & tab close).
+  Tombol Keluar ada di header setiap halaman.
+
+ISI PAKET:
+  1. Kode.gs            → Backend Google Apps Script (WAJIB UPDATE)
+  2. index.html         → Halaman GURU (push ke GitHub)
+  3. admin.html         → Halaman ADMIN (push ke GitHub)
+  4. pengawasan.html    → Halaman PENGAWAS (push ke GitHub)
+  5. appsscript.json    → Manifest project Apps Script
+  6. CARA_PAKAI.txt     → File ini
+  7. README.md          → Ringkasan untuk GitHub
+
+================================================================
+  LANGKAH 1 — UPDATE BACKEND (WAJIB untuk v2.1)
+================================================================
+  Karena ada endpoint API baru (cekPinPengawas), Anda HARUS update
+  Kode.gs di Apps Script project Anda.
+
+  1. Buka spreadsheet:
+       https://docs.google.com/spreadsheets/d/1pimr_wMr757K-9ULJm4_LtWtPbE2GUnoNYvDgdqY50E/edit
+
+  2. Di spreadsheet: Ekstensi > Apps Script (buka editor).
+
+  3. Buka file Code.gs, hapus semua isinya, tempel seluruh isi
+     file "Kode.gs" dari paket ini (overwrite).
+
+  4. (Opsional) Update juga file HTML di Apps Script:
+     - index.html         → tempel isi index.html baru
+     - admin.html         → tempel isi admin.html baru
+     - pengawasan.html    → tempel isi pengawasan.html baru
+
+  5. Buka appsscript.json, overwrite dengan isi dari paket.
+
+  6. Jalankan fungsi initSheetsBaru (pilih di dropdown fungsi >
+     Run) bila sheet DATA KELAS/ABSENSI/TUKAR RUANG belum ada.
+
+  7. Set PIN di sheet CONFIG (3 PIN terpisah, semua ANGKA):
+       - Sel B3 → PIN index/guru (default: 1234) — GANTI!
+       - Sel B4 → PIN pengawasan (default: 5678) — GANTI!
+       - Sel B5 → PIN admin (default: 9012) — GANTI!
+
+  8. Deploy ulang sebagai Web app:
+       - Deploy > New deployment > ikon ⚙️ > Web app
+       - Description : Pengawas ASAS v2.3
+       - Execute as  : Me (email Anda)
+       - Who has access : Anyone
+       - Klik Deploy, salin URL.
+
+     URL ini SUDAH sama dengan APP_URL di kode. Bila Anda redeploy
+     dan URL berubah, ganti APP_URL di 3 file HTML dengan URL baru.
+
+================================================================
+  LANGKAH 2 — DEPLOY FRONTEND (GITHUB PAGES)
+================================================================
+  1. Buat repo baru di GitHub (publik). Contoh nama: pengawas-asas
+
+  2. Upload / push 3 file HTML ke root repo:
+       index.html
+       admin.html
+       pengawasan.html
+
+     (File README.md & CARA_PAKAI.txt boleh ikut untuk dokumentasi)
+
+  3. Aktifkan GitHub Pages:
+       - Settings > Pages
+       - Source: Deploy from a branch
+       - Branch: main / (root)
+       - Save
+
+  4. Tunggu 1-2 menit. GitHub akan beri URL seperti:
+       https://USERNAME.github.io/pengawas-asas/
+
+  5. URL akses aplikasi:
+       Halaman GURU      : https://USERNAME.github.io/pengawas-asas/
+                           (PIN B3 = 1234 — untuk guru umum lihat jadwal)
+       Halaman PENGAWAS  : https://USERNAME.github.io/pengawas-asas/pengawasan.html
+                           (PIN B4 = 5678 — untuk input absensi)
+       Halaman ADMIN     : https://USERNAME.github.io/pengawas-asas/admin.html
+                           (PIN B5 = 9012 — untuk manajemen lengkap)
+
+  Selesai! Frontend & backend sudah terhubung otomatis.
+
+================================================================
+  LANGKAH 3 — BAGIKAN URL KE PENGGUNA
+================================================================
+  • GURU UMUM (lihat jadwal saja):
+    - Share URL GitHub Pages (index)
+    - Mereka masuk dengan PIN guru (sheet CONFIG sel B3)
+    - Bisa lihat matriks jadwal + preview stabillo per pengawas
+
+  • PENGAWAS (input absensi):
+    - Share URL pengawasan.html
+    - Mereka masuk dengan PIN pengawas (sheet CONFIG sel B4)
+    - Pilih kode pengawas → lihat jadwal → input absensi siswa
+
+  • ADMIN (manajemen lengkap):
+    - Share URL admin.html (jangan disebar luas!)
+    - Masuk dengan PIN admin (sheet CONFIG sel B4, sama dengan pengawas)
+    - Akses: dashboard, jadwal, pengawas, absensi, data kelas,
+      tukar ruang, konflik, perbaikan bentrok, PDF
+
+================================================================
+  STRUKTUR MENU PER HALAMAN
+================================================================
+  INDEX (Guru) — PIN B3:
+    - Header + navbar (Jadwal/Pengawas/Admin)
+    - Statistik (pengawas, sesi, tugas, cadangan, konflik)
+    - Matriks jadwal + preview stabillo
+    - Footer: hanya About
+    (Cek bentrok, perbaikan, PDF TIDAK ada di index — pindah ke admin)
+
+  ADMIN — PIN B4:
+    - Header + navbar
+    - 9 tab: Dashboard, Jadwal, Pengawas, Absensi, Data Kelas,
+      Tukar Ruang, Konflik, Perbaikan, PDF
+    - Tab Konflik: cek jadwal ganda
+    - Tab Perbaikan: perbaiki bentrok + saran jadwal baru + aturan hari
+    - Tab PDF: cetak PDF massal + matriks berwarna
+    - Footer: hanya About
+
+  PENGAWASAN (Pengawas) — PIN B4:
+    - Header + navbar
+    - Pilih pengawas
+    - Jadwal + form absensi (kelas A & B, daftar tidak hadir)
+    - Tukar ruang
+    - List pengawas yang sudah kirim absensi
+    - Footer: hanya About
+
+================================================================
+  STRUKTUR SHEET (auto-dibuat bila belum ada)
+================================================================
+  Sheet JADWAL (bawaan):
+    Matrix cetak — di-highlight hijau stabillo pada PDF per pengawas.
+
+  Sheet JADWAL PENGAWAS (bawaan):
+    Daftar 1 baris = 1 tugas pengawas.
+
+  Sheet KODE PENGAWAS (bawaan):
+    Kode, nama, target, jumlah tugas, warna pengawas.
+
+  Sheet MATRIKS BERWARNA (bawaan):
+    Matrix berwarna untuk PDF matriks.
+
+  Sheet KECUALI HARI:
+    KODE | NAMA | HARI | TIPE
+    TIPE: "TIDAK BISA" / "HANYA BISA"
+    Diatur lewat admin.html > tab Perbaikan > blok Aturan Hari.
+
+  Sheet DATA KELAS (BARU - auto-dibuat initSheetsBaru):
+    RUANG | JUMLAH SISWA KELAS A | JUMLAH SISWA KELAS B | KETERANGAN
+    Default 27 ruang, masing-masing 28 siswa A & 28 siswa B.
+    Diisi juga lewat admin.html > tab Data Kelas.
+
+  Sheet ABSENSI (BARU):
+    TIMESTAMP WIB | KODE | NAMA PENGAWAS | HARI | TANGGAL | JAM |
+    MAPEL | RUANG | JUMLAH A | JUMLAH B | HADIR A | HADIR B |
+    TIDAK HADIR A | TIDAK HADIR B | DETAIL TIDAK HADIR (JSON) |
+    KETERANGAN | ID SESI
+    Diisi otomatis dari halaman Pengawasan.
+
+  Sheet TUKAR RUANG (BARU):
+    TIMESTAMP WIB | KODE ASAL | NAMA ASAL | RUANG ASAL |
+    KODE TUJUAN | NAMA TUJUAN | RUANG TUJUAN | HARI | TANGGAL |
+    JAM | MAPEL | ALASAN | STATUS
+    Diisi otomatis saat pengawas menukar ruang.
+
+  Sheet REKAP HADIR SISWA (BARU v2.2):
+    KELAS | NO PESERTA | NAMA SISWA | S1..S11 | TOTAL HADIR | TOTAL TIDAK HADIR | KET
+    - 27 kelas (7A-9I) × 32 siswa = 864 baris (auto-populate)
+    - Kolom S1-S11 = status per sesi ujian (11 sesi)
+    - Status: H (Hadir), T (Tidak Hadir), S (Sakit), I (Izin), A (Alpha)
+    - ADMIN WAJIB ISI NAMA SISWA di kolom C (NAMA SISWA)
+      per kelas (7A-9I) sebelum ujian dimulai.
+    - Saat pengawas input absensi (pilih kelas 7A-9I + no peserta),
+      sistem otomatis update status di sheet ini.
+    - Bisa di-download sebagai Excel dari halaman Pengawasan
+      (tombol "Unduh Excel Rekap Hadir").
+
+  Sheet CONFIG:
+    B3 = PIN index/guru (default 1234) — untuk index.html
+    B4 = PIN pengawasan (default 5678) — untuk pengawasan.html
+    B5 = PIN admin (default 9012) — untuk admin.html
+
+================================================================
+  WARNA IDENTITAS SMP
+================================================================
+  • Biru SMP   : #1e3a8a (utama), #2563eb (cerah)
+  • Putih      : #ffffff
+  • Kuning OSIS: #facc15 (cerah), #eab308 (tua)
+  • Abu        : #6b7280 (text), #e5e7eb (border), #f3f4f6 (bg)
+
+================================================================
+  TROUBLESHOOTING
+================================================================
+  • "Gagal menghubungi server Apps Script":
+    - Pastikan deployment Web app, access = "Anyone".
+    - Cek APP_URL di file HTML sama dengan URL deployment.
+
+  • PIN salah di pengawasan.html padahal PIN benar:
+    - pengawasan.html pakai PIN B4 (pengawasan), BUKAN B3 (guru) atau B5 (admin).
+    - Pastikan Anda memasukkan PIN dari sel B4.
+
+  • PIN salah di admin.html padahal PIN benar:
+    - admin.html pakai PIN B5 (admin), BUKAN B3 (guru) atau B4 (pengawas).
+    - Pastikan Anda memasukkan PIN dari sel B5.
+
+  • Sesi hilang saat reload halaman:
+    - v2.3 pakai localStorage (bukan sessionStorage).
+    - Pastikan HTML di GitHub Pages sudah versi v2.3 terbaru.
+    - Jika network error saat cek sesi, sesi TIDAK dihapus (bisa coba lagi).
+
+  • PIN pengawas/admin tidak bisa dipakai padahal backend sudah v2.3:
+    - Sheet CONFIG mungkin belum diset dengan benar.
+    - Buka Apps Script > jalankan fungsi "fixConfigPINs" (dari menu
+      Jadwal Pengawas > 🔧 PERBAIKI PIN CONFIG).
+    - Ini akan set B3=1234, B4=pengawas, B5=admin secara otomatis.
+    - Atau untuk diagnosa, jalankan "debugConfig" untuk lihat nilai
+      saat ini di B3, B4, B5.
+
+  • "Aksi tidak dikenal: cekPinPengawas":
+    - Backend Apps Script belum diupdate ke v2.3.
+    - Update Kode.gs di Apps Script editor & redeploy.
+
+  • Menu Cek Bentrok/PDF tidak ada di index:
+    - Memang pindah ke halaman admin (tab Konflik/Perbaikan/PDF).
+    - Klik navbar "Admin" di kanan atas halaman index.
+
+  • GitHub Pages 404 / belum aktif:
+    - Tunggu 1-2 menit setelah enable.
+    - Cek branch = main, folder = root.
+
+  • Data absensi tidak muncul:
+    - Jalankan fungsi initSheetsBaru di editor Apps Script.
+    - Buka halaman Admin > tab "Absensi" > klik "Muat Ulang".
+
+  • PDF tidak dibuat:
+    - Pastikan folder Drive "PDF JADWAL PENGAWAS ASAS 2026" bisa
+      ditulis (DriveApp otomatis buat folder).
+    - Pastikan sheet JADWAL punya baris sesi (kolom WAKTU pola jam,
+      mis. 07.30-09.30).
+
+================================================================
+  KONTAK
+================================================================
+  Developer : MB
+  Build     : 29 November 2026
+  Link      : lynk.id/mb_dprint
+================================================================
