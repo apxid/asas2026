@@ -1,121 +1,124 @@
 # Aplikasi Pembaca Data Pengawasan Ujian (Per Kelas)
 
 Aplikasi web **read-only** berbasis Google Apps Script untuk mempermudah panitia
-membaca data kehadiran peserta ujian dari spreadsheet pusat, lengkap dengan
-**rekap PDF per sesi mata pelajaran** dan **per hari**.
+membaca data kehadiran peserta ujian dari spreadsheet pusat. Mobile-friendly
+(card view di HP), caching server untuk load cepat, rekap PDF per sesi/hari,
+data diurutkan otomatis per **Ruang (1 → 27)**.
 
 > URL aplikasi (sudah live):
 > <https://script.google.com/macros/s/AKfycbyI2eEXi8LLGiMZV0IVg1vOHGb8BHMMwnUCX-zL1getRBiezrV3kSN68IuVutYWLhhO/exec>
 
 ## Fitur
 
-- Filter data per **Kelas** (atau tampilkan semua)
-- **Pencarian instan** di sisi klien (mapel, pengawas, nama peserta, ruang, dst.)
-- **Kartu ringkasan**: jumlah ruang/sesi, peserta seharusnya, hadir, tidak hadir,
-  dan persentase kehadiran
-- Tabel responsif dengan semua 12 kolom dari spreadsheet
-- **Rekap PDF** (dibuat di browser via jsPDF — tidak butuh izin tambahan):
-  - **Per Sesi (Mata Pelajaran)** — pilih mapel + kelas opsional → 1 PDF berisi semua baris sesuai mapel
-  - **Per Hari** — pilih hari/tanggal → 1 PDF berisi semua sesi pada hari itu
-  - **Tombol PDF per baris** — di kolom "Rekap" tabel, untuk rekap 1 sesi tunggal
-- Desain profesional biru navy + putih, mobile-friendly
-- Akses public (siapa pun dengan link bisa membuka)
+### Tampilan & Performa
+- **Mobile-friendly**: card view otomatis di layar < 768px (HP), table view di desktop
+- **Caching server**: data di-cache 5 menit di `CacheService` → load berulang jadi cepat (~100ms vs 3-5s)
+- **Skeleton loader** + indikator waktu saat memuat
+- **Tombol Muat Ulang**: paksa baca ulang dari spreadsheet (lewati cache)
+- **Indikator sumber data**: "dari cache · 2m lalu · 120ms" atau "langsung · 2.3s"
+- Sticky topbar & touch targets ≥ 44px
+- Responsif: 5 kolom stats di desktop, 2 kolom di HP
+
+### Data & Sort
+- Data **diurutkan otomatis per Ruang** (Ruang 1 → Ruang 27) di server
+- Timestamp (kolom A) hanya untuk urutan update di spreadsheet, tampilan tetap urut per Ruang
+- Kolom mapping: A=Timestamp, B=Mata Pelajaran, C=Hari/Tanggal, D=Pengawas, E=Ruang, F=Kelas, dst.
+- Filter per Kelas (dropdown)
+- Pencarian instan di sisi klien
+
+### Rekap PDF
+- **Per Sesi (Mata Pelajaran)** — pilih mapel + kelas opsional → 1 PDF
+- **Per Hari** — pilih hari/tanggal → 1 PDF berisi semua sesi hari itu
+- **Tombol PDF per baris** — di tabel (desktop) / card (mobile), untuk rekap 1 sesi
+- Format A4 landscape, header navy + ringkasan + tabel detail + footer timestamp
 
 ## File
 
-| File               | Keterangan                                                |
-| ------------------ | --------------------------------------------------------- |
-| `Code.gs`          | Server-side Apps Script (baca data + daftar mapel/hari)   |
-| `index.html`       | Frontend HTML+CSS+JS + jsPDF untuk rekap PDF              |
-| `appsscript.json`  | Manifest: `executeAs=USER_DEPLOYING`, `access=ANYONE`     |
+| File               | Keterangan                                                    |
+| ------------------ | ------------------------------------------------------------- |
+| `Code.gs`          | Server: caching + sort by Ruang + fungsi baca data           |
+| `index.html`       | Frontend: mobile card view + skeleton + refresh + jsPDF       |
+| `appsscript.json`  | Manifest: `executeAs=USER_DEPLOYING`, `access=ANYONE`         |
 
 ## Konfigurasi
 
-Edit konstanta di bagian atas `Code.gs` jika perlu:
+Edit konstanta di bagian atas `Code.gs`:
 
 ```javascript
 const SPREADSHEET_ID = '1SUmmEqMBzEgYt6o5uyIhwcDJ9oGaawczsfmH5763Y5s';
 const SHEET_NAME     = 'Sheet1';
+const CACHE_TTL      = 300;   // 5 menit (detik)
 ```
 
-## Cara Deploy (Google Apps Script)
+## Cara Deploy
 
 1. Buka <https://script.google.com> → **New project**.
-2. Hapus isi `Code.gs` default, salin seluruh isi `Code.gs` dari repo ini.
-3. Klik **File → New → HTML file**, beri nama `index` (tanpa ekstensi `.html`).
-   Salin isi `index.html` ke sana.
-4. (Opsional) **Project Settings → "Show appsscript.json" manifest file in editor**,
-   lalu ganti isinya dengan `appsscript.json` dari repo ini.
-5. Klik **Deploy → New deployment**:
+2. Salin isi `Code.gs` ke file `Code.gs` (overwrite default).
+3. **File → New → HTML file** beri nama `index` (tanpa ekstensi), salin isi `index.html`.
+4. **Project Settings → "Show appsscript.json" manifest file in editor**, ganti isinya dengan `appsscript.json`.
+5. **Deploy → New deployment**:
    - Type: **Web app**
-   - Execute as: **Me** (akun pemilik spreadsheet)
+   - Execute as: **Me**
    - Who has access: **Anyone**
-6. Klik **Deploy**, izinkan akses, salin **Web app URL** (URL di atas).
-7. Bagikan URL itu ke panitia.
+6. **Deploy**, izinkan akses, salin URL.
 
-> URL deploy **stabil** — tidak berubah saat Anda membuat version baru.
-> Setelah mengubah `Code.gs` / `index.html`, buka **Deploy → Manage deployments**
-> → pilih deployment → **Edit → Version: New version** → Deploy. URL tetap sama.
+> URL stabil — tidak berubah saat buat version baru. Update kode →
+> **Deploy → Manage deployments → Edit → Version: New version → Deploy**.
 
-## Menggunakan Rekap PDF
+## Cara Pakai
 
-### Per Sesi (Mata Pelajaran)
-1. Pada panel **"Rekap & Unduh PDF"**, pastikan mode **Per Sesi** terpilih.
-2. Pilih **Mata Pelajaran** dari dropdown (otomatis terisi dari data).
-3. (Opsional) Pilih **Kelas** untuk mempersempit — default "Semua Kelas".
-4. Klik **Download PDF**. File `rekap_sesi_<mapel>[_<kelas>].pdf` akan terunduh.
+### Baca Data
+- Buka URL aplikasi di HP atau desktop
+- Filter per Kelas via dropdown, atau cari via kotak pencarian
+- Data sudah urut per Ruang (1 → 27)
 
-### Per Hari
-1. Pilih mode **Per Hari** pada panel rekap.
-2. Pilih **Hari, Tanggal** dari dropdown.
-3. Klik **Download PDF**. File `rekap_hari_<tanggal>.pdf` akan terunduh.
+### Refresh Data
+- Klik tombol **Muat Ulang** di pojok kanan atas topbar
+- Cache di server akan di-overwrite dengan data terbaru dari spreadsheet
+- Indikator sumber data akan berubah dari "dari cache" → "langsung"
 
-### Per Baris (Sesi Tunggal)
-- Klik tombol **PDF** di kolom **Rekap** pada baris yang diinginkan di tabel.
-- File berisi data 1 sesi itu saja.
+### Rekap PDF
+- **Per Sesi**: pilih mode "Per Sesi" → pilih Mata Pelajaran → (opsional) pilih Kelas → klik Download PDF
+- **Per Hari**: pilih mode "Per Hari" → pilih Hari/Tanggal → klik Download PDF
+- **Per Baris**: klik tombol **PDF** di baris/card manapun
 
-## Struktur PDF
+## Optimasi Performa
 
-Setiap PDF berisi:
-- **Header**: judul + filter yang dipilih
-- **Ringkasan**: jumlah sesi/ruang, peserta seharusnya, hadir, tidak hadir, % kehadiran
-- **Tabel detail**: 11 kolom (hari/tanggal, mapel, pengawas, ruang, kelas, seharusnya,
-  hadir, tidak hadir, nama peserta tidak hadir, nomer, keterangan)
-- **Footer**: timestamp unduh + nomor halaman
+### Caching (server-side)
+- `CacheService.getScriptCache()` menyimpan data 5 menit
+- Hit pertama: baca spreadsheet (~2-5 detik)
+- Hit berikutnya (dalam 5 menit): baca dari cache (~100-300ms)
+- Otomatis invalid setelah TTL, atau bisa di-refresh manual
 
-Format: **A4 landscape**, font 8pt agar muat semua kolom.
+### Mobile-friendly
+- Desktop (≥ 768px): tabel horizontal lengkap
+- Mobile (< 768px): card view vertikal — judul + ruang + meta + stats + detail + tombol PDF
+- Topbar sticky, touch target ≥ 44px, font 14-15px di input
 
 ## Catatan Teknis
 
-- **jsPDF** + **jspdf-autotable** dimuat dari CDN (cdnjs.cloudflare.com).
-  Jika PDF tidak terbuat, periksa koneksi internet / firewall yang memblokir CDN.
-- PDF dibuat **100% di browser** panitia — tidak ada data dikirim ke server lain,
-  tidak ada file temp di Google Drive pemilik.
-- Aplikasi hanya memanggil `SpreadsheetApp.openById(...).getValues()`.
-- **Tidak ada** `setValue`, `clearContent`, atau operasi tulis lain.
-- Spreadsheet ID di-hardcode; pengunjung tidak melihat spreadsheet aslinya.
-
-## Sinkronisasi dengan GitHub
-
-Cara termudah: gunakan [clasp](https://github.com/google/clasp) (CLI resmi Google).
-
-```bash
-npm install -g @google/clasp
-clasp login
-clasp clone <SCRIPT_ID>        # lihat di Project Settings
-# salin Code.gs, index.html, appsscript.json dari repo ini
-clasp push
-```
-
-Atau secara manual: cukup copy-paste isi file setiap ada update dari GitHub.
+- PDF dibuat 100% di browser via jsPDF dari CDN (cdnjs.cloudflare.com)
+- Cache limit: 100KB per key — bila data > 90KB, caching diskip (data tetap dikembalikan)
+- Aplikasi hanya baca: `SpreadsheetApp.openById(...).getValues()` — tidak ada tulis/edit/hapus
+- `executeAs=USER_DEPLOYING` + `access=ANYONE` → pengunjung tidak perlu login Google
 
 ## Troubleshooting
 
 | Masalah                                | Solusi                                                    |
 | -------------------------------------- | --------------------------------------------------------- |
-| "Sheet bernama Sheet1 tidak ditemukan" | Ubah `SHEET_NAME` di `Code.gs` sesuai nama tab aktual     |
+| "Sheet bernama Sheet1 tidak ditemukan" | Ubah `SHEET_NAME` di `Code.gs`                            |
 | Tabel kosong                           | Pastikan baris pertama spreadsheet berisi header persis   |
-| Akses ditolak                          | Deploy ulang dengan **Execute as: Me** + **Anyone**       |
-| Data tidak ter-update                  | Buat **New version** saat deploy ulang                    |
-| Tombol PDF tidak berfungsi             | Periksa console (F12); kemungkinan CDN jsPDF diblokir     |
-| Rekap dropdown kosong                  | Pastikan kolom MATA PELAJARAN & HARI, TANGGAL terisi      |
+| Data tidak urut per Ruang              | Reload — sort dilakukan di server, cache lama mungkin masih dipakai. Klik **Muat Ulang** |
+| Load lambat setelah deploy             | Cold start Apps Script ~3-5 detik normal. Hit ke-2 cepat karena cache |
+| Tombol PDF tidak berfungsi             | Periksa console (F12); CDN jsPDF mungkin diblokir firewall |
+| Card view tidak muncul di HP           | Pastikan viewport meta tag ada, refresh halaman           |
+
+## Sync GitHub
+
+```bash
+npm install -g @google/clasp
+clasp login
+clasp clone <SCRIPT_ID>     # dari Project Settings
+# update Code.gs, index.html, appsscript.json
+clasp push
+```

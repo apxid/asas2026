@@ -3,7 +3,8 @@
 <head>
   <base target="_top">
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0b2447">
   <title>Data Pengawasan Ujian - Per Kelas</title>
   <style>
     :root {
@@ -24,9 +25,10 @@
       --amber-bg: #fef3c7;
       --shadow:   0 1px 3px rgba(11,36,71,.08), 0 1px 2px rgba(11,36,71,.04);
       --shadow-lg:0 10px 25px -5px rgba(11,36,71,.12), 0 8px 10px -6px rgba(11,36,71,.08);
+      --radius:   12px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { height: 100%; }
+    html { scroll-behavior: smooth; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
                    "Helvetica Neue", Arial, "Noto Sans", sans-serif;
@@ -34,61 +36,84 @@
       color: var(--text);
       line-height: 1.5;
       -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    /* --- Header --- */
+    /* --- Topbar --- */
     .topbar {
       background: linear-gradient(135deg, var(--navy-900) 0%, var(--navy-700) 100%);
-      color: #fff;
-      padding: 18px 24px;
-      box-shadow: var(--shadow);
+      color: #fff; padding: 14px 20px; box-shadow: var(--shadow);
+      position: sticky; top: 0; z-index: 100;
     }
     .topbar .wrap {
       max-width: 1280px; margin: 0 auto;
       display: flex; align-items: center; justify-content: space-between;
-      flex-wrap: wrap; gap: 12px;
+      flex-wrap: wrap; gap: 10px;
     }
     .topbar h1 {
-      font-size: 19px; font-weight: 600; letter-spacing: .2px;
-      display: flex; align-items: center; gap: 10px;
+      font-size: 18px; font-weight: 600; letter-spacing: .2px;
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
     }
     .topbar h1 .badge {
       background: rgba(255,255,255,.12);
       border: 1px solid rgba(255,255,255,.18);
       padding: 3px 9px; border-radius: 999px;
-      font-size: 11px; font-weight: 500; letter-spacing: .3px;
+      font-size: 11px; font-weight: 500;
+    }
+    .topbar .right {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
     }
     .topbar .meta {
-      font-size: 12px; color: rgba(255,255,255,.75);
-      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      font-size: 11px; color: rgba(255,255,255,.78);
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
     }
-    .topbar .meta span { display: inline-flex; align-items: center; gap: 6px; }
-    .topbar .dot {
+    .topbar .meta .dot {
       width: 7px; height: 7px; border-radius: 50%;
       background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,.25);
+      display: inline-block; margin-right: 4px;
     }
+    .topbar .meta .src-cache { color: #fde68a; }
+    .btn-refresh {
+      background: rgba(255,255,255,.14);
+      border: 1px solid rgba(255,255,255,.22);
+      color: #fff; padding: 7px 12px; border-radius: 8px;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: background .15s; min-height: 36px;
+    }
+    .btn-refresh:hover, .btn-refresh:focus { background: rgba(255,255,255,.22); }
+    .btn-refresh:disabled { opacity: .55; cursor: wait; }
+    .btn-refresh .spin {
+      width: 13px; height: 13px;
+      border: 2px solid rgba(255,255,255,.35);
+      border-top-color: #fff; border-radius: 50%;
+      animation: spin .8s linear infinite; display: none;
+    }
+    .btn-refresh.loading .spin { display: inline-block; }
+    .btn-refresh.loading .ico { display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
     /* --- Container --- */
-    main { max-width: 1280px; margin: 0 auto; padding: 24px; }
+    main { max-width: 1280px; margin: 0 auto; padding: 16px; }
 
     /* --- Filter Bar --- */
     .filters {
-      background: var(--card);
-      border-radius: 12px; padding: 16px;
-      box-shadow: var(--shadow);
-      display: grid; grid-template-columns: 1fr 1fr;
-      gap: 14px; margin-bottom: 18px;
+      background: var(--card); border-radius: var(--radius);
+      padding: 14px; box-shadow: var(--shadow);
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+      margin-bottom: 14px;
     }
     .field label {
       display: block; font-size: 11px; font-weight: 600;
       color: var(--muted); text-transform: uppercase;
-      letter-spacing: .5px; margin-bottom: 6px;
+      letter-spacing: .5px; margin-bottom: 5px;
     }
     .field select, .field input {
-      width: 100%; padding: 10px 12px;
+      width: 100%; padding: 11px 12px;
       border: 1px solid var(--border); border-radius: 8px;
-      font-size: 14px; color: var(--text);
+      font-size: 15px; color: var(--text);
       background: #fff; transition: border-color .15s, box-shadow .15s;
+      min-height: 44px; /* touch target */
     }
     .field select:focus, .field input:focus {
       outline: none; border-color: var(--navy-500);
@@ -99,24 +124,24 @@
     .stats {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 12px; margin-bottom: 18px;
+      gap: 10px; margin-bottom: 14px;
     }
     .card-stat {
-      background: var(--card); border-radius: 12px;
-      padding: 14px 16px; box-shadow: var(--shadow);
+      background: var(--card); border-radius: var(--radius);
+      padding: 12px 14px; box-shadow: var(--shadow);
       border-top: 3px solid var(--navy-500);
-      display: flex; flex-direction: column; gap: 4px;
+      display: flex; flex-direction: column; gap: 3px;
     }
     .card-stat .label {
-      font-size: 11px; font-weight: 600;
+      font-size: 10px; font-weight: 600;
       color: var(--muted); text-transform: uppercase;
       letter-spacing: .5px;
     }
     .card-stat .value {
-      font-size: 24px; font-weight: 700;
+      font-size: 22px; font-weight: 700;
       color: var(--navy-900); line-height: 1.1;
     }
-    .card-stat .sub { font-size: 11px; color: var(--muted); }
+    .card-stat .sub { font-size: 10px; color: var(--muted); }
     .card-stat.green  { border-top-color: var(--green); }
     .card-stat.red    { border-top-color: var(--red); }
     .card-stat.amber  { border-top-color: var(--amber); }
@@ -126,42 +151,41 @@
 
     /* --- Rekap PDF Panel --- */
     .rekap {
-      background: var(--card); border-radius: 12px;
+      background: var(--card); border-radius: var(--radius);
       box-shadow: var(--shadow); overflow: hidden;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
       border-left: 4px solid var(--navy-700);
     }
     .rekap-head {
-      padding: 14px 18px; border-bottom: 1px solid var(--border);
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
       display: flex; align-items: center; justify-content: space-between;
-      flex-wrap: wrap; gap: 10px;
+      flex-wrap: wrap; gap: 8px;
       background: linear-gradient(90deg, #f8fafc 0%, #ffffff 100%);
     }
     .rekap-head h2 {
-      font-size: 15px; font-weight: 600; color: var(--navy-900);
+      font-size: 14px; font-weight: 600; color: var(--navy-900);
       display: flex; align-items: center; gap: 8px;
     }
     .rekap-head h2 .ico {
       width: 22px; height: 22px; border-radius: 6px;
       background: var(--navy-700); color: #fff;
       display: inline-flex; align-items: center; justify-content: center;
-      font-size: 12px; font-weight: 700;
+      font-size: 11px; font-weight: 700;
     }
-    .rekap-head .info { font-size: 12px; color: var(--muted); }
+    .rekap-head .info { font-size: 11px; color: var(--muted); }
     .rekap-body {
-      padding: 16px 18px;
+      padding: 14px 16px;
       display: grid; grid-template-columns: auto 1fr auto;
-      gap: 14px; align-items: end;
+      gap: 12px; align-items: end;
     }
     .rekap-mode {
-      display: flex; flex-direction: column; gap: 6px;
-      font-size: 13px;
+      display: flex; flex-direction: column; gap: 6px; font-size: 13px;
     }
     .rekap-mode label {
       display: flex; align-items: center; gap: 8px;
-      padding: 6px 10px; border: 1px solid var(--border);
+      padding: 8px 10px; border: 1px solid var(--border);
       border-radius: 8px; cursor: pointer;
-      background: #fff; transition: all .15s;
+      background: #fff; transition: all .15s; min-height: 40px;
     }
     .rekap-mode label:hover { border-color: var(--navy-500); }
     .rekap-mode input { accent-color: var(--navy-700); }
@@ -171,56 +195,52 @@
       box-shadow: 0 0 0 2px rgba(25,55,109,.08);
     }
     .rekap-fields {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
     }
     .rekap-fields.single { grid-template-columns: 1fr; }
     .btn {
-      padding: 11px 20px; border: none; border-radius: 8px;
+      padding: 12px 20px; border: none; border-radius: 8px;
       font-size: 14px; font-weight: 600; cursor: pointer;
       transition: all .15s; display: inline-flex; align-items: center; gap: 8px;
+      min-height: 44px;
     }
     .btn-primary {
-      background: var(--navy-700); color: #fff;
-      box-shadow: var(--shadow);
+      background: var(--navy-700); color: #fff; box-shadow: var(--shadow);
     }
-    .btn-primary:hover {
-      background: var(--navy-900); transform: translateY(-1px);
-      box-shadow: var(--shadow-lg);
-    }
-    .btn-primary:disabled {
-      background: var(--muted); cursor: not-allowed; transform: none;
-    }
+    .btn-primary:hover { background: var(--navy-900); transform: translateY(-1px); box-shadow: var(--shadow-lg); }
+    .btn-primary:disabled { background: var(--muted); cursor: not-allowed; transform: none; }
     .btn-pdf {
       background: var(--navy-700); color: #fff;
-      padding: 4px 10px; font-size: 11px; font-weight: 600;
+      padding: 5px 11px; font-size: 11px; font-weight: 600;
       border-radius: 6px; border: none; cursor: pointer;
-      transition: all .15s; white-space: nowrap;
+      transition: background .15s; white-space: nowrap;
+      min-height: 28px;
     }
     .btn-pdf:hover { background: var(--navy-900); }
 
-    /* --- Table Section --- */
+    /* --- Table Panel (desktop) --- */
     .panel {
-      background: var(--card); border-radius: 12px;
+      background: var(--card); border-radius: var(--radius);
       box-shadow: var(--shadow); overflow: hidden;
     }
     .panel-head {
-      padding: 14px 18px; border-bottom: 1px solid var(--border);
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
       display: flex; align-items: center; justify-content: space-between;
-      flex-wrap: wrap; gap: 10px;
+      flex-wrap: wrap; gap: 8px;
     }
     .panel-head h2 {
-      font-size: 15px; font-weight: 600; color: var(--navy-900);
+      font-size: 14px; font-weight: 600; color: var(--navy-900);
     }
-    .panel-head .info { font-size: 12px; color: var(--muted); }
+    .panel-head .info { font-size: 11px; color: var(--muted); }
 
     .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table {
-      width: 100%; border-collapse: collapse; min-width: 1080px;
+      width: 100%; border-collapse: collapse; min-width: 1100px;
       font-size: 13px;
     }
     thead th {
       background: #f8fafc; color: var(--navy-900);
-      text-align: left; padding: 11px 12px;
+      text-align: left; padding: 10px 12px;
       font-weight: 600; font-size: 11px; text-transform: uppercase;
       letter-spacing: .4px;
       border-bottom: 2px solid var(--border);
@@ -242,13 +262,69 @@
     .pill.hadir  { background: var(--green-bg); color: var(--green); }
     .pill.absen  { background: var(--red-bg);   color: var(--red); }
     .pill.total  { background: #e0e7ff;         color: var(--navy-700); }
+    .pill.ruang  { background: #fef3c7; color: var(--amber); font-weight: 700; }
 
     .small-muted { font-size: 11px; color: var(--muted); }
     .nama-list   { white-space: pre-line; line-height: 1.45; }
 
+    /* --- Mobile Card View (alternative to table) --- */
+    .cards { display: none; padding: 8px; }
+    .card-row {
+      background: #fff; border-radius: 10px; box-shadow: var(--shadow);
+      padding: 12px 14px; margin-bottom: 10px;
+      border-left: 4px solid var(--navy-700);
+    }
+    .card-row .cr-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 6px; flex-wrap: wrap;
+    }
+    .card-row .cr-title {
+      font-size: 15px; font-weight: 700; color: var(--navy-900);
+      flex: 1; min-width: 0;
+    }
+    .card-row .cr-ruang {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 12px; font-weight: 700; color: var(--amber);
+      background: var(--amber-bg); padding: 3px 8px; border-radius: 6px;
+    }
+    .card-row .cr-sub {
+      font-size: 12px; color: var(--muted); margin-bottom: 8px;
+    }
+    .card-row .cr-meta {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px;
+      font-size: 12px; margin-bottom: 8px;
+    }
+    .card-row .cr-meta .lbl { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .3px; }
+    .card-row .cr-meta .val { color: var(--text); font-weight: 500; }
+    .card-row .cr-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      margin-bottom: 8px;
+    }
+    .card-row .cr-stat {
+      border-radius: 8px; padding: 8px 6px; text-align: center;
+    }
+    .card-row .cr-stat.s { background: #e0e7ff; }
+    .card-row .cr-stat.h { background: var(--green-bg); }
+    .card-row .cr-stat.t { background: var(--red-bg); }
+    .card-row .cr-stat .n { font-size: 16px; font-weight: 700; display: block; line-height: 1.1; }
+    .card-row .cr-stat.s .n { color: var(--navy-700); }
+    .card-row .cr-stat.h .n { color: var(--green); }
+    .card-row .cr-stat.t .n { color: var(--red); }
+    .card-row .cr-stat .l { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .3px; }
+    .card-row .cr-detail {
+      font-size: 12px; color: var(--text); margin-bottom: 8px;
+      padding: 8px; background: #f9fafb; border-radius: 6px;
+    }
+    .card-row .cr-detail .lbl {
+      font-size: 10px; color: var(--muted); text-transform: uppercase;
+      letter-spacing: .3px; display: block; margin-bottom: 2px;
+    }
+    .card-row .cr-detail .v { white-space: pre-line; line-height: 1.4; }
+    .card-row .cr-actions { display: flex; justify-content: flex-end; }
+
     /* --- States --- */
     .state {
-      padding: 60px 24px; text-align: center; color: var(--muted);
+      padding: 50px 20px; text-align: center; color: var(--muted);
     }
     .state .spin {
       width: 28px; height: 28px;
@@ -258,13 +334,43 @@
       margin: 0 auto 12px;
       animation: spin .8s linear infinite;
     }
-    @keyframes spin { to { transform: rotate(360deg); } }
     .state.error { color: var(--red); }
     .state.empty .icon { font-size: 36px; opacity: .35; margin-bottom: 8px; }
 
+    /* --- Skeleton loader --- */
+    .skeleton-card {
+      background: #fff; border-radius: 10px; box-shadow: var(--shadow);
+      padding: 12px 14px; margin-bottom: 10px;
+    }
+    .skeleton-line {
+      height: 12px; background: linear-gradient(90deg, #eef2f7 25%, #e2e8f0 50%, #eef2f7 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+      border-radius: 6px; margin-bottom: 8px;
+    }
+    .skeleton-line.w-50 { width: 50%; }
+    .skeleton-line.w-70 { width: 70%; }
+    .skeleton-line.w-30 { width: 30%; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    /* --- Toast --- */
+    .toast {
+      position: fixed; bottom: 20px; left: 50%;
+      transform: translateX(-50%) translateY(120px);
+      background: var(--navy-900); color: #fff;
+      padding: 10px 18px; border-radius: 8px;
+      font-size: 13px; box-shadow: var(--shadow-lg);
+      opacity: 0; transition: all .25s ease;
+      z-index: 1000; pointer-events: none;
+      max-width: 90%; text-align: center;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    .toast.error { background: var(--red); }
+    .toast.success { background: var(--green); }
+
     .footnote {
       text-align: center; color: var(--muted);
-      font-size: 11px; padding: 16px 0 4px;
+      font-size: 11px; padding: 14px 0 4px;
     }
     .footnote .ro {
       display: inline-block; padding: 2px 8px; border-radius: 4px;
@@ -272,32 +378,31 @@
       font-weight: 600; margin-left: 6px;
     }
 
-    /* --- Toast --- */
-    .toast {
-      position: fixed; bottom: 24px; left: 50%;
-      transform: translateX(-50%) translateY(100px);
-      background: var(--navy-900); color: #fff;
-      padding: 10px 18px; border-radius: 8px;
-      font-size: 13px; box-shadow: var(--shadow-lg);
-      opacity: 0; transition: all .25s ease;
-      z-index: 1000; pointer-events: none;
-    }
-    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
-    .toast.error { background: var(--red); }
-
     /* --- Responsive --- */
     @media (max-width: 900px) {
       .stats { grid-template-columns: repeat(2, 1fr); }
       .filters { grid-template-columns: 1fr; }
       .rekap-body { grid-template-columns: 1fr; }
+      .rekap-fields { grid-template-columns: 1fr 1fr; }
+      .topbar h1 { font-size: 15px; }
+      .topbar .meta { font-size: 10px; }
+      main { padding: 12px; }
+    }
+    @media (max-width: 768px) {
+      /* Switch table → card view */
+      .table-wrap { display: none; }
+      .cards { display: block; }
       .rekap-fields { grid-template-columns: 1fr; }
-      .topbar h1 { font-size: 16px; }
-      .topbar .meta { font-size: 11px; }
     }
     @media (max-width: 520px) {
-      main { padding: 14px; }
-      .stats { grid-template-columns: 1fr 1fr; }
-      .card-stat .value { font-size: 20px; }
+      main { padding: 10px; }
+      .stats { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .card-stat { padding: 10px 12px; }
+      .card-stat .value { font-size: 18px; }
+      .topbar { padding: 10px 12px; }
+      .topbar h1 { font-size: 14px; }
+      .topbar .meta { font-size: 10px; gap: 6px; }
+      .btn-refresh { padding: 6px 10px; font-size: 11px; }
     }
   </style>
 </head>
@@ -305,13 +410,14 @@
 
   <div class="topbar">
     <div class="wrap">
-      <h1>
-        Data Pengawasan Ujian
-        <span class="badge">Per Kelas</span>
-      </h1>
-      <div class="meta">
-        <span><i class="dot"></i> Read-only</span>
-        <span id="lastUpdate">—</span>
+      <h1>Data Pengawasan Ujian <span class="badge">Per Kelas</span></h1>
+      <div class="right">
+        <div class="meta">
+          <span><span class="dot"></span><span id="cacheStatus">read-only</span></span>
+        </div>
+        <button type="button" id="btnRefresh" class="btn-refresh" title="Muat ulang data dari spreadsheet">
+          <span class="ico">↻</span><span class="spin"></span><span class="lbl">Muat Ulang</span>
+        </button>
       </div>
     </div>
   </div>
@@ -335,7 +441,7 @@
     </div>
 
     <!-- Summary Cards -->
-    <div class="stats" id="stats">
+    <div class="stats">
       <div class="card-stat">
         <span class="label">Jumlah Ruang</span>
         <span class="value" id="statRuang">0</span>
@@ -405,22 +511,23 @@
       </div>
     </div>
 
-    <!-- Table Panel -->
+    <!-- Data Panel: Table (desktop) + Cards (mobile) -->
     <div class="panel">
       <div class="panel-head">
         <h2 id="panelTitle">Detail Data per Sesi</h2>
         <span class="info" id="rowCount">0 baris</span>
       </div>
+
+      <!-- Desktop: table -->
       <div class="table-wrap">
         <table id="dataTable">
           <thead>
             <tr>
               <th>#</th>
-              <th>Waktu</th>
+              <th>Ruang</th>
               <th>Mata Pelajaran</th>
               <th>Hari, Tanggal</th>
               <th>Pengawas</th>
-              <th>Ruang</th>
               <th>Kelas</th>
               <th style="text-align:center">Seharusnya</th>
               <th style="text-align:center">Hadir</th>
@@ -428,6 +535,7 @@
               <th>Nama Peserta Tidak Hadir</th>
               <th>Nomer Tidak Hadir</th>
               <th>Keterangan</th>
+              <th>Waktu Update</th>
               <th style="text-align:center">Rekap</th>
             </tr>
           </thead>
@@ -438,11 +546,17 @@
           </tbody>
         </table>
       </div>
+
+      <!-- Mobile: cards -->
+      <div class="cards" id="cardList">
+        <div class="state"><div class="spin"></div>Memuat data…</div>
+      </div>
     </div>
 
     <div class="footnote">
-      Sumber data: spreadsheet pusat panitia. Aplikasi ini bersifat
-      <strong>read-only</strong>: hanya menampilkan, tidak mengubah data.
+      Data diurutkan per Ruang (1 → 27). Sumber: spreadsheet panitia (kolom A=Timestamp,
+      B=Mata Pelajaran, C=Hari/Tanggal). Aplikasi bersifat
+      <strong>read-only</strong>.
       <span class="ro">READ-ONLY</span>
     </div>
 
@@ -462,10 +576,12 @@
       var elKelas    = document.getElementById('kelasSelect');
       var elSearch   = document.getElementById('searchInput');
       var elTbody    = document.getElementById('tbody');
+      var elCards    = document.getElementById('cardList');
       var elRowCount = document.getElementById('rowCount');
       var elPanel    = document.getElementById('panelTitle');
-      var elUpdate   = document.getElementById('lastUpdate');
       var elToast    = document.getElementById('toast');
+      var elRefresh  = document.getElementById('btnRefresh');
+      var elCacheStatus = document.getElementById('cacheStatus');
 
       var statRuang  = document.getElementById('statRuang');
       var statSeh    = document.getElementById('statSeharusnya');
@@ -483,9 +599,9 @@
       var elFieldsHari     = document.getElementById('rekapFieldsHari');
 
       // ----- State -----
-      var masterRows = [];   // semua data dari server (tidak difilter)
-      var displayRows = [];  // data tampil di tabel (filtered by kelas + search)
-      var lastKelas  = 'ALL';
+      var masterRows  = [];   // semua data (sudah urut by ruang dari server)
+      var displayRows = [];   // data tampil (filtered by kelas + search)
+      var lastMeta    = null; // {source, cachedAt, fetchedIn}
 
       // ----- Utility -----
       function esc(s) {
@@ -509,28 +625,49 @@
         });
         return out;
       }
-      function showToast(msg, isError) {
+      function showToast(msg, kind) {
         elToast.textContent = msg;
-        elToast.className = 'toast show' + (isError ? ' error' : '');
+        elToast.className = 'toast show' + (kind ? ' ' + kind : '');
         clearTimeout(showToast._t);
         showToast._t = setTimeout(function () {
-          elToast.className = 'toast' + (isError ? ' error' : '');
+          elToast.className = 'toast' + (kind ? ' ' + kind : '');
         }, 2600);
       }
-      function setLoading(msg) {
-        elTbody.innerHTML =
-          '<tr><td colspan="14"><div class="state"><div class="spin"></div>' +
-          esc(msg || 'Memuat data…') + '</div></td></tr>';
+      function timeAgo(ts) {
+        if (!ts) return '';
+        var diff = Date.now() - ts;
+        var s = Math.floor(diff / 1000);
+        if (s < 60) return s + 's lalu';
+        var m = Math.floor(s / 60);
+        if (m < 60) return m + 'm lalu';
+        var h = Math.floor(m / 60);
+        if (h < 24) return h + 'j lalu';
+        return Math.floor(h / 24) + 'h lalu';
+      }
+
+      // ----- Skeleton loader -----
+      function renderSkeleton() {
+        var sk = '<div class="skeleton-card">' +
+                 '<div class="skeleton-line w-50"></div>' +
+                 '<div class="skeleton-line w-70"></div>' +
+                 '<div class="skeleton-line w-30"></div></div>';
+        var html = '';
+        for (var i = 0; i < 4; i++) html += sk;
+        elCards.innerHTML = html;
+        elTbody.innerHTML = '<tr><td colspan="14"><div class="state"><div class="spin"></div>Memuat data…</div></td></tr>';
+      }
+
+      function setLoadingState(msg) {
+        renderSkeleton();
+        elRowCount.textContent = msg || 'Memuat…';
       }
       function setError(msg) {
-        elTbody.innerHTML =
-          '<tr><td colspan="14"><div class="state error">' + esc(msg) +
-          '</div></td></tr>';
+        elTbody.innerHTML = '<tr><td colspan="14"><div class="state error">' + esc(msg) + '</div></td></tr>';
+        elCards.innerHTML = '<div class="state error">' + esc(msg) + '</div>';
       }
       function setEmpty(msg) {
-        elTbody.innerHTML =
-          '<tr><td colspan="14"><div class="state empty"><div class="icon">&#128269;</div>' +
-          esc(msg || 'Tidak ada data yang cocok.') + '</div></td></tr>';
+        elTbody.innerHTML = '<tr><td colspan="14"><div class="state empty"><div class="icon">&#128269;</div>' + esc(msg) + '</div></td></tr>';
+        elCards.innerHTML = '<div class="state empty"><div class="icon">&#128269;</div>' + esc(msg) + '</div>';
       }
 
       // ----- Summary -----
@@ -555,38 +692,67 @@
         return isNaN(n) ? 0 : n;
       }
 
-      // ----- Render tabel -----
-      function renderRows(rows) {
-        if (!rows || rows.length === 0) {
-          setEmpty('Tidak ada data untuk filter ini.');
-          elRowCount.textContent = '0 baris';
-          return;
-        }
+      // ----- Render: Table (desktop) -----
+      function renderTable(rows) {
+        if (!rows || rows.length === 0) { setEmpty('Tidak ada data untuk filter ini.'); return; }
         var html = '';
         for (var i = 0; i < rows.length; i++) {
           var r = rows[i];
-          var kelas = r.kelas || '-';
-          // tombol PDF per-baris: data-idx merujuk index di displayRows
           html += '<tr>' +
             '<td class="small-muted">' + (i + 1) + '</td>' +
-            '<td class="small-muted">' + esc(r.timestamp || '-') + '</td>' +
+            '<td>' + pill('ruang', r.ruang || '-') + '</td>' +
             '<td><strong>' + esc(r.mapel || '-') + '</strong></td>' +
             '<td>' + esc(r.hariTanggal || '-') + '</td>' +
             '<td>' + esc(r.pengawas || '-') + '</td>' +
-            '<td>' + esc(r.ruang || '-') + '</td>' +
-            '<td>' + pill('kelas', kelas) + '</td>' +
+            '<td>' + pill('kelas', r.kelas || '-') + '</td>' +
             '<td style="text-align:center">' + pill('total', num(r.pesertaSeharusnya)) + '</td>' +
             '<td style="text-align:center">' + pill('hadir', num(r.pesertaHadir)) + '</td>' +
             '<td style="text-align:center">' + pill('absen', num(r.pesertaTidakHadir)) + '</td>' +
             '<td class="nama-list">' + esc(r.namaTidakHadir || '-') + '</td>' +
             '<td class="small-muted">' + esc(r.nomerTidakHadir || '-') + '</td>' +
             '<td class="small-muted">' + esc(r.keterangan || '-') + '</td>' +
-            '<td style="text-align:center">' +
-              '<button class="btn-pdf" data-row="' + i + '">PDF</button>' +
-            '</td>' +
+            '<td class="small-muted">' + esc(r.timestamp || '-') + '</td>' +
+            '<td style="text-align:center"><button class="btn-pdf" data-row="' + i + '">PDF</button></td>' +
             '</tr>';
         }
         elTbody.innerHTML = html;
+      }
+
+      // ----- Render: Cards (mobile) -----
+      function renderCards(rows) {
+        if (!rows || rows.length === 0) { setEmpty('Tidak ada data untuk filter ini.'); return; }
+        var html = '';
+        for (var i = 0; i < rows.length; i++) {
+          var r = rows[i];
+          html += '<div class="card-row">' +
+            '<div class="cr-head">' +
+              '<span class="cr-title">' + esc(r.mapel || '-') + '</span>' +
+              '<span class="cr-ruang">' + esc(String(r.ruang || '-').toUpperCase()) + '</span>' +
+            '</div>' +
+            '<div class="cr-sub">' + esc(r.hariTanggal || '-') + '</div>' +
+            '<div class="cr-meta">' +
+              '<div><div class="lbl">Kelas</div><div class="val">' + esc(r.kelas || '-') + '</div></div>' +
+              '<div><div class="lbl">Pengawas</div><div class="val">' + esc(r.pengawas || '-') + '</div></div>' +
+            '</div>' +
+            '<div class="cr-stats">' +
+              '<div class="cr-stat s"><span class="n">' + num(r.pesertaSeharusnya) + '</span><span class="l">Sehar.</span></div>' +
+              '<div class="cr-stat h"><span class="n">' + num(r.pesertaHadir) + '</span><span class="l">Hadir</span></div>' +
+              '<div class="cr-stat t"><span class="n">' + num(r.pesertaTidakHadir) + '</span><span class="l">Tdk</span></div>' +
+            '</div>' +
+            ((r.namaTidakHadir || r.keterangan) ?
+              '<div class="cr-detail">' +
+                (r.namaTidakHadir ? '<span class="lbl">Tidak Hadir</span><div class="v">' + esc(r.namaTidakHadir) + '</div>' : '') +
+                (r.keterangan ? '<span class="lbl" style="margin-top:6px">Keterangan</span><div class="v">' + esc(r.keterangan) + '</div>' : '') +
+              '</div>' : '') +
+            '<div class="cr-actions"><button class="btn-pdf" data-row="' + i + '">Download PDF</button></div>' +
+          '</div>';
+        }
+        elCards.innerHTML = html;
+      }
+
+      function renderRows(rows) {
+        renderTable(rows);
+        renderCards(rows);
         elRowCount.textContent = rows.length + ' baris';
       }
 
@@ -626,7 +792,7 @@
         renderSummary(computeSummary(displayRows));
         elPanel.textContent = (kelas && kelas !== 'ALL')
           ? ('Detail Data — Kelas ' + kelas)
-          : 'Detail Data — Semua Kelas';
+          : 'Detail Data — Semua Kelas (urut per Ruang)';
       }
 
       // ----- Populate dropdowns -----
@@ -637,7 +803,6 @@
         }
         elKelas.innerHTML = html;
         elKelas.disabled = false;
-        // juga populate rekapKelasSesi
         elRekapKelasSesi.innerHTML = html;
         elRekapKelasSesi.disabled = false;
       }
@@ -671,6 +836,16 @@
         elBtnPdf.disabled = !(mapelList.length || hariList.length);
       }
 
+      // ----- Cache status display -----
+      function updateCacheStatus(meta) {
+        lastMeta = meta || lastMeta;
+        if (!lastMeta) return;
+        var src = lastMeta.source === 'cache' ? 'cache' : 'live';
+        var sec = lastMeta.fetchedIn != null ? ' · ' + lastMeta.fetchedIn + 'ms' : '';
+        var ago = lastMeta.cachedAt ? ' · ' + timeAgo(lastMeta.cachedAt) : '';
+        elCacheStatus.textContent = (src === 'cache' ? 'dari cache' : 'langsung') + ago + sec;
+      }
+
       // ----- PDF generation (jsPDF) -----
       function ensureJsPDF() {
         if (typeof window.jspdf === 'undefined' || !window.jspdf.jsPDF) {
@@ -681,14 +856,13 @@
       function generatePdf(rows, title, subtitle, fileName) {
         ensureJsPDF();
         if (!rows || rows.length === 0) {
-          showToast('Tidak ada data untuk direkap.', true);
+          showToast('Tidak ada data untuk direkap.', 'error');
           return;
         }
         var jsPDF = window.jspdf.jsPDF;
         var doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-        // A4 landscape: 297 x 210
 
-        // --- Header band ---
+        // Header band
         doc.setFillColor(11, 36, 71);
         doc.rect(0, 0, 297, 22, 'F');
         doc.setTextColor(255, 255, 255);
@@ -699,7 +873,7 @@
         doc.setFontSize(9);
         doc.text(subtitle, 14, 19);
 
-        // --- Ringkasan ---
+        // Ringkasan
         var sum = computeSummary(rows);
         doc.setTextColor(11, 36, 71);
         doc.setFont('helvetica', 'bold');
@@ -721,17 +895,17 @@
           y += 5;
         }
 
-        // --- Detail table ---
+        // Detail table — data sudah urut by Ruang dari server
         doc.autoTable({
           startY: 68,
-          head: [['Hari/Tanggal', 'Mata Pelajaran', 'Pengawas', 'Ruang', 'Kelas',
+          head: [['Ruang', 'Hari/Tanggal', 'Mata Pelajaran', 'Pengawas', 'Kelas',
                   'Sehar.', 'Hadir', 'Tdk', 'Nama Peserta Tidak Hadir', 'Nomer', 'Keterangan']],
           body: rows.map(function (r) {
             return [
+              r.ruang || '-',
               r.hariTanggal || '-',
               r.mapel || '-',
               r.pengawas || '-',
-              r.ruang || '-',
               r.kelas || '-',
               r.pesertaSeharusnya || 0,
               r.pesertaHadir || 0,
@@ -745,30 +919,29 @@
           headStyles: { fillColor: [25, 55, 109], textColor: 255, fontSize: 8 },
           alternateRowStyles: { fillColor: [245, 247, 250] },
           columnStyles: {
-            0: { cellWidth: 30 },
+            0: { cellWidth: 16 },
             1: { cellWidth: 28 },
-            2: { cellWidth: 30 },
-            3: { cellWidth: 18 },
-            4: { cellWidth: 20 },
-            5: { cellWidth: 12 },
-            6: { cellWidth: 12 },
-            7: { cellWidth: 10 },
+            2: { cellWidth: 28 },
+            3: { cellWidth: 28 },
+            4: { cellWidth: 18 },
+            5: { cellWidth: 11 },
+            6: { cellWidth: 11 },
+            7: { cellWidth: 9 },
             8: { cellWidth: 55 },
             9: { cellWidth: 25 },
-            10: { cellWidth: 30 }
+            10: { cellWidth: 28 }
           },
           margin: { left: 14, right: 14 }
         });
 
-        // --- Footer ---
+        // Footer
         var pageCount = doc.internal.getNumberOfPages();
         var ts = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
         for (var p = 1; p <= pageCount; p++) {
           doc.setPage(p);
           doc.setFontSize(7);
           doc.setTextColor(150);
-          doc.text('Diunduh: ' + ts + '  |  Sumber: spreadsheet panitia  |  Read-only',
-                   14, 203);
+          doc.text('Diunduh: ' + ts + '  |  Urut per Ruang  |  Read-only', 14, 203);
           doc.text('Halaman ' + p + '/' + pageCount, 283, 203, { align: 'right' });
         }
 
@@ -782,7 +955,7 @@
       function downloadPdfPerSesi() {
         var mapel = elRekapMapel.value;
         var kelas = elRekapKelasSesi.value;
-        if (!mapel) { showToast('Pilih mata pelajaran dulu.', true); return; }
+        if (!mapel) { showToast('Pilih mata pelajaran dulu.', 'error'); return; }
         var rows = masterRows.filter(function (r) {
           if (String(r.mapel || '').trim() !== mapel) return false;
           if (kelas && kelas !== 'ALL' &&
@@ -791,84 +964,95 @@
         });
         var title = 'Rekap Sesi: ' + mapel;
         var sub = 'Mata Pelajaran: ' + mapel +
-                  (kelas && kelas !== 'ALL' ? '  |  Kelas: ' + kelas : '  |  Semua Kelas');
+                  (kelas && kelas !== 'ALL' ? '  |  Kelas: ' + kelas : '  |  Semua Kelas') +
+                  '  |  Urut per Ruang';
         var fn = 'rekap_sesi_' + sanitizeName(mapel) +
                  (kelas && kelas !== 'ALL' ? '_' + sanitizeName(kelas) : '') + '.pdf';
         try {
           generatePdf(rows, title, sub, fn);
-          showToast('PDF berhasil dibuat: ' + fn);
+          showToast('PDF berhasil dibuat: ' + fn, 'success');
         } catch (e) {
-          showToast('Gagal buat PDF: ' + e.message, true);
+          showToast('Gagal buat PDF: ' + e.message, 'error');
         }
       }
 
       function downloadPdfPerHari() {
         var hari = elRekapHari.value;
-        if (!hari) { showToast('Pilih hari/tanggal dulu.', true); return; }
+        if (!hari) { showToast('Pilih hari/tanggal dulu.', 'error'); return; }
         var rows = masterRows.filter(function (r) {
           return String(r.hariTanggal || '').trim() === hari;
         });
         var title = 'Rekap Per Hari: ' + hari;
-        var sub = 'Hari/Tanggal: ' + hari + '  |  Semua Kelas & Mata Pelajaran';
+        var sub = 'Hari/Tanggal: ' + hari + '  |  Semua Kelas & Mapel  |  Urut per Ruang';
         var fn = 'rekap_hari_' + sanitizeName(hari) + '.pdf';
         try {
           generatePdf(rows, title, sub, fn);
-          showToast('PDF berhasil dibuat: ' + fn);
+          showToast('PDF berhasil dibuat: ' + fn, 'success');
         } catch (e) {
-          showToast('Gagal buat PDF: ' + e.message, true);
+          showToast('Gagal buat PDF: ' + e.message, 'error');
         }
       }
 
       function downloadPdfPerRow(idx) {
         var r = displayRows[idx];
-        if (!r) { showToast('Data tidak ditemukan.', true); return; }
+        if (!r) { showToast('Data tidak ditemukan.', 'error'); return; }
         var title = 'Rekap Sesi: ' + (r.mapel || '-');
-        var sub = 'Kelas: ' + (r.kelas || '-') +
-                  '  |  Hari/Tanggal: ' + (r.hariTanggal || '-') +
-                  '  |  Ruang: ' + (r.ruang || '-') +
+        var sub = 'Ruang: ' + (r.ruang || '-') +
+                  '  |  Kelas: ' + (r.kelas || '-') +
+                  '  |  Hari: ' + (r.hariTanggal || '-') +
                   '  |  Pengawas: ' + (r.pengawas || '-');
-        var fn = 'rekap_' + sanitizeName(r.mapel) + '_' +
-                 sanitizeName(r.kelas) + '_' + sanitizeName(r.hariTanggal) + '.pdf';
+        var fn = 'rekap_ruang_' + sanitizeName(r.ruang) + '_' +
+                 sanitizeName(r.mapel) + '_' + sanitizeName(r.kelas) + '.pdf';
         try {
           generatePdf([r], title, sub, fn);
-          showToast('PDF berhasil dibuat.');
+          showToast('PDF berhasil dibuat.', 'success');
         } catch (e) {
-          showToast('Gagal buat PDF: ' + e.message, true);
+          showToast('Gagal buat PDF: ' + e.message, 'error');
         }
       }
 
       // ----- Load data dari server -----
-      function loadAll() {
-        setLoading('Memuat semua data…');
+      function loadData(forceRefresh) {
+        setLoadingState(forceRefresh ? 'Memuat ulang dari spreadsheet…' : 'Memuat data…');
+        elRefresh.classList.add('loading');
+        elRefresh.disabled = true;
+
+        var t0 = Date.now();
         google.script.run
           .withSuccessHandler(function (res) {
+            elRefresh.classList.remove('loading');
+            elRefresh.disabled = false;
             if (!res || !res.rows) {
               setError('Data kosong atau format tidak dikenali.');
               return;
             }
             masterRows = res.rows;
-            // populate dropdowns
             populateKelasDropdown(
               uniqueSorted(masterRows.map(function (r) { return r.kelas; }))
             );
             populateRekapDropdowns();
-            // apply current filter (default ALL)
             applyDisplayFilter();
-            var now = new Date();
-            elUpdate.textContent =
-              'Diperbarui ' +
-              now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }) +
-              ' ' + now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            updateCacheStatus({
+              source   : res.source,
+              cachedAt : res.cachedAt,
+              fetchedIn: res.fetchedIn || (Date.now() - t0)
+            });
+            var secs = ((Date.now() - t0) / 1000).toFixed(1);
+            showToast('Data dimuat (' + secs + 's' +
+                      (res.source === 'cache' ? ', dari cache' : ', dari spreadsheet') + ')',
+                      'success');
           })
           .withFailureHandler(function (err) {
+            elRefresh.classList.remove('loading');
+            elRefresh.disabled = false;
             setError('Gagal memuat data: ' + (err && err.message ? err.message : err));
+            showToast('Gagal memuat data', 'error');
           })
-          .getData('ALL');
+          [forceRefresh ? 'refreshCache' : 'getData']('ALL');
       }
 
       // ----- Event handlers -----
       elKelas.addEventListener('change', function () {
-        lastKelas = elKelas.value;
         applyDisplayFilter();
       });
 
@@ -876,6 +1060,10 @@
       elSearch.addEventListener('input', function () {
         clearTimeout(tSearch);
         tSearch = setTimeout(applyDisplayFilter, 180);
+      });
+
+      elRefresh.addEventListener('click', function () {
+        loadData(true);
       });
 
       // Rekap mode toggle
@@ -890,7 +1078,6 @@
             elFieldsSesi.style.display = 'none';
             elFieldsHari.style.display = '';
           }
-          // update active label styling
           document.querySelectorAll('#rekapMode label').forEach(function (lbl) {
             var inp = lbl.querySelector('input');
             lbl.classList.toggle('active', inp && inp.checked);
@@ -904,18 +1091,22 @@
         else downloadPdfPerHari();
       });
 
-      // Per-row PDF button (event delegation on tbody)
-      elTbody.addEventListener('click', function (ev) {
+      // Per-row PDF button (event delegation, both tbody & cards)
+      function handlePdfClick(ev) {
         var t = ev.target;
         if (t && t.classList && t.classList.contains('btn-pdf')) {
           var idx = parseInt(t.getAttribute('data-row'), 10);
           if (!isNaN(idx)) downloadPdfPerRow(idx);
         }
-      });
+      }
+      elTbody.addEventListener('click', handlePdfClick);
+      elCards.addEventListener('click', handlePdfClick);
 
       // ----- Init -----
       elSearch.disabled = false;
-      loadAll();
+      loadData(false);
+      // Refresh cache status periodically
+      setInterval(function () { updateCacheStatus(lastMeta); }, 30000);
 
     })();
   </script>

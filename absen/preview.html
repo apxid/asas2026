@@ -1,250 +1,155 @@
 <!DOCTYPE html>
-<html lang="id">
-<head>
-  <base target="_top">
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PREVIEW</title>
-  <!-- Load jsPDF + autotable from CDN -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-  <style>
-    :root {
-      --navy-900: #0b2447; --navy-700: #19376d; --navy-500: #576cbc; --navy-200: #a5d7e8;
-      --bg: #f4f7fb; --card: #fff; --text: #1f2937; --muted: #6b7280; --border: #e5e7eb;
-      --green: #16a34a; --green-bg: #dcfce7; --red: #dc2626; --red-bg: #fee2e2;
-      --amber: #d97706; --amber-bg: #fef3c7;
-      --shadow: 0 1px 3px rgba(11,36,71,.08);
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
-    .topbar { background: linear-gradient(135deg, var(--navy-900) 0%, var(--navy-700) 100%); color: #fff; padding: 18px 24px; box-shadow: var(--shadow); }
-    .topbar .wrap { max-width: 1280px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-    .topbar h1 { font-size: 19px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
-    .topbar h1 .badge { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); padding: 3px 9px; border-radius: 999px; font-size: 11px; }
-    .topbar .meta { font-size: 12px; color: rgba(255,255,255,.75); display: flex; gap: 14px; }
-    .topbar .dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,.25); display: inline-block; margin-right: 4px; }
-    main { max-width: 1280px; margin: 0 auto; padding: 24px; }
-    .filters { background: var(--card); border-radius: 12px; padding: 16px; box-shadow: var(--shadow); display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
-    .field label { display: block; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
-    .field select, .field input { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; }
-    .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 18px; }
-    .card-stat { background: var(--card); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); border-top: 3px solid var(--navy-500); display: flex; flex-direction: column; gap: 4px; }
-    .card-stat .label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
-    .card-stat .value { font-size: 24px; font-weight: 700; color: var(--navy-900); }
-    .card-stat .sub { font-size: 11px; color: var(--muted); }
-    .card-stat.green { border-top-color: var(--green); }
-    .card-stat.red { border-top-color: var(--red); }
-    .card-stat.amber { border-top-color: var(--amber); }
-    .card-stat.green .value { color: var(--green); }
-    .card-stat.red .value { color: var(--red); }
-    .card-stat.amber .value { color: var(--amber); }
-    .rekap { background: var(--card); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; margin-bottom: 18px; border-left: 4px solid var(--navy-700); }
-    .rekap-head { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; background: linear-gradient(90deg, #f8fafc 0%, #fff 100%); }
-    .rekap-head h2 { font-size: 15px; font-weight: 600; color: var(--navy-900); display: flex; align-items: center; gap: 8px; }
-    .rekap-head h2 .ico { width: 22px; height: 22px; border-radius: 6px; background: var(--navy-700); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
-    .rekap-head .info { font-size: 12px; color: var(--muted); }
-    .rekap-body { padding: 16px 18px; display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: end; }
-    .rekap-mode { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
-    .rekap-mode label { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; background: #fff; }
-    .rekap-mode label.active { border-color: var(--navy-700); background: #eef2ff; }
-    .rekap-mode input { accent-color: var(--navy-700); }
-    .rekap-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .btn { padding: 11px 20px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
-    .btn-primary { background: var(--navy-700); color: #fff; }
-    .btn-pdf { background: var(--navy-700); color: #fff; padding: 4px 10px; font-size: 11px; font-weight: 600; border-radius: 6px; border: none; cursor: pointer; }
-    .panel { background: var(--card); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; }
-    .panel-head { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
-    .panel-head h2 { font-size: 15px; font-weight: 600; color: var(--navy-900); }
-    .panel-head .info { font-size: 12px; color: var(--muted); }
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; min-width: 1080px; font-size: 13px; }
-    thead th { background: #f8fafc; color: var(--navy-900); text-align: left; padding: 11px 12px; font-weight: 600; font-size: 11px; text-transform: uppercase; border-bottom: 2px solid var(--border); white-space: nowrap; }
-    tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
-    tbody tr:hover { background: #f9fafb; }
-    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; }
-    .pill.kelas { background: var(--navy-200); color: var(--navy-900); }
-    .pill.hadir { background: var(--green-bg); color: var(--green); }
-    .pill.absen { background: var(--red-bg); color: var(--red); }
-    .pill.total { background: #e0e7ff; color: var(--navy-700); }
-    .small-muted { font-size: 11px; color: var(--muted); }
-    .nama-list { white-space: pre-line; line-height: 1.45; }
-    .footnote { text-align: center; color: var(--muted); font-size: 11px; padding: 16px 0 4px; }
-    .footnote .ro { display: inline-block; padding: 2px 8px; border-radius: 4px; background: var(--amber-bg); color: var(--amber); font-weight: 600; margin-left: 6px; }
-    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--navy-900); color: #fff; padding: 10px 18px; border-radius: 8px; font-size: 13px; opacity: 0; transition: all .25s; z-index: 1000; }
-    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
-  </style>
-</head>
+<html lang="id"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PREVIEW</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{--navy-900:#0b2447;--navy-700:#19376d;--navy-500:#576cbc;--navy-200:#a5d7e8;--bg:#f4f7fb;--card:#fff;--text:#1f2937;--muted:#6b7280;--border:#e5e7eb;--green:#16a34a;--green-bg:#dcfce7;--red:#dc2626;--red-bg:#fee2e2;--amber:#d97706;--amber-bg:#fef3c7;--shadow:0 1px 3px rgba(11,36,71,.08);--shadow-lg:0 10px 25px -5px rgba(11,36,71,.12);--radius:12px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;-webkit-font-smoothing:antialiased}
+.topbar{background:linear-gradient(135deg,var(--navy-900) 0%,var(--navy-700) 100%);color:#fff;padding:14px 20px;box-shadow:var(--shadow);position:sticky;top:0;z-index:100}
+.topbar .wrap{max-width:1280px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.topbar h1{font-size:18px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.topbar h1 .badge{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);padding:3px 9px;border-radius:999px;font-size:11px}
+.topbar .right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.topbar .meta{font-size:11px;color:rgba(255,255,255,.78);display:flex;align-items:center;gap:10px}
+.topbar .meta .dot{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.25);display:inline-block;margin-right:4px}
+.btn-refresh{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#fff;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:36px}
+main{max-width:1280px;margin:0 auto;padding:16px}
+.filters{background:var(--card);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.field label{display:block;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+.field select,.field input{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:8px;font-size:15px;background:#fff;min-height:44px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+.card-stat{background:var(--card);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow);border-top:3px solid var(--navy-500);display:flex;flex-direction:column;gap:3px}
+.card-stat .label{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.card-stat .value{font-size:22px;font-weight:700;color:var(--navy-900);line-height:1.1}
+.card-stat .sub{font-size:10px;color:var(--muted)}
+.card-stat.green{border-top-color:var(--green)}
+.card-stat.red{border-top-color:var(--red)}
+.card-stat.amber{border-top-color:var(--amber)}
+.card-stat.green .value{color:var(--green)}
+.card-stat.red .value{color:var(--red)}
+.card-stat.amber .value{color:var(--amber)}
+.rekap{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;margin-bottom:14px;border-left:4px solid var(--navy-700)}
+.rekap-head{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:linear-gradient(90deg,#f8fafc 0%,#fff 100%)}
+.rekap-head h2{font-size:14px;font-weight:600;color:var(--navy-900);display:flex;align-items:center;gap:8px}
+.rekap-head h2 .ico{width:22px;height:22px;border-radius:6px;background:var(--navy-700);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.rekap-head .info{font-size:11px;color:var(--muted)}
+.rekap-body{padding:14px 16px;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:end}
+.rekap-mode{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.rekap-mode label{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;cursor:pointer;background:#fff;min-height:40px}
+.rekap-mode label.active{border-color:var(--navy-700);background:#eef2ff}
+.rekap-mode input{accent-color:var(--navy-700)}
+.rekap-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{padding:12px 20px;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;min-height:44px}
+.btn-primary{background:var(--navy-700);color:#fff;box-shadow:var(--shadow)}
+.btn-pdf{background:var(--navy-700);color:#fff;padding:5px 11px;font-size:11px;font-weight:600;border-radius:6px;border:none;cursor:pointer;min-height:28px}
+.panel{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.panel-head{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.panel-head h2{font-size:14px;font-weight:600;color:var(--navy-900)}
+.panel-head .info{font-size:11px;color:var(--muted)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:1100px;font-size:13px}
+thead th{background:#f8fafc;color:var(--navy-900);text-align:left;padding:10px 12px;font-weight:600;font-size:11px;text-transform:uppercase;border-bottom:2px solid var(--border);white-space:nowrap}
+tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+tbody tr:hover{background:#f9fafb}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
+.pill.kelas{background:var(--navy-200);color:var(--navy-900)}
+.pill.hadir{background:var(--green-bg);color:var(--green)}
+.pill.absen{background:var(--red-bg);color:var(--red)}
+.pill.total{background:#e0e7ff;color:var(--navy-700)}
+.pill.ruang{background:#fef3c7;color:var(--amber);font-weight:700}
+.small-muted{font-size:11px;color:var(--muted)}
+.nama-list{white-space:pre-line;line-height:1.45}
+.cards{display:none;padding:8px}
+.card-row{background:#fff;border-radius:10px;box-shadow:var(--shadow);padding:12px 14px;margin-bottom:10px;border-left:4px solid var(--navy-700)}
+.card-row .cr-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.card-row .cr-title{font-size:15px;font-weight:700;color:var(--navy-900);flex:1;min-width:0}
+.card-row .cr-ruang{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--amber);background:var(--amber-bg);padding:3px 8px;border-radius:6px}
+.card-row .cr-sub{font-size:12px;color:var(--muted);margin-bottom:8px}
+.card-row .cr-meta{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:12px;margin-bottom:8px}
+.card-row .cr-meta .lbl{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.3px}
+.card-row .cr-meta .val{color:var(--text);font-weight:500}
+.card-row .cr-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.card-row .cr-stat{border-radius:8px;padding:8px 6px;text-align:center}
+.card-row .cr-stat.s{background:#e0e7ff}
+.card-row .cr-stat.h{background:var(--green-bg)}
+.card-row .cr-stat.t{background:var(--red-bg)}
+.card-row .cr-stat .n{font-size:16px;font-weight:700;display:block;line-height:1.1}
+.card-row .cr-stat.s .n{color:var(--navy-700)}
+.card-row .cr-stat.h .n{color:var(--green)}
+.card-row .cr-stat.t .n{color:var(--red)}
+.card-row .cr-stat .l{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+.card-row .cr-detail{font-size:12px;margin-bottom:8px;padding:8px;background:#f9fafb;border-radius:6px}
+.card-row .cr-detail .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;display:block;margin-bottom:2px}
+.card-row .cr-detail .v{white-space:pre-line;line-height:1.4}
+.card-row .cr-actions{display:flex;justify-content:flex-end}
+.footnote{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 4px}
+.footnote .ro{display:inline-block;padding:2px 8px;border-radius:4px;background:var(--amber-bg);color:var(--amber);font-weight:600;margin-left:6px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--navy-900);color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;opacity:0;transition:all .25s;z-index:1000;max-width:90%;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.toast.success{background:var(--green)}
+@media (max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.filters{grid-template-columns:1fr}.rekap-body{grid-template-columns:1fr}.rekap-fields{grid-template-columns:1fr 1fr}.topbar h1{font-size:15px}main{padding:12px}}
+@media (max-width:768px){.table-wrap{display:none}.cards{display:block}.rekap-fields{grid-template-columns:1fr}}
+@media (max-width:520px){main{padding:10px}.stats{grid-template-columns:1fr 1fr;gap:8px}.card-stat{padding:10px 12px}.card-stat .value{font-size:18px}.topbar{padding:10px 12px}.topbar h1{font-size:14px}}
+</style></head>
 <body>
-  <div class="topbar">
-    <div class="wrap">
-      <h1>Data Pengawasan Ujian <span class="badge">Per Kelas</span></h1>
-      <div class="meta"><span><span class="dot"></span>Read-only</span><span>Diperbarui 05 Des 09:42</span></div>
-    </div>
-  </div>
-  <main>
-    <div class="filters">
-      <div class="field">
-        <label>Filter Kelas</label>
-        <select id="kelasSelect"><option value="ALL">— Semua Kelas —</option><option>X IPA 1</option><option>X IPA 2</option><option>XI IPS 1</option></select>
-      </div>
-      <div class="field">
-        <label>Pencarian</label>
-        <input type="search" id="searchInput" placeholder="Cari mapel, pengawas, nama peserta…">
-      </div>
-    </div>
-    <div class="stats">
-      <div class="card-stat"><span class="label">Jumlah Ruang</span><span class="value" id="statRuang">4</span><span class="sub">sesi pengawasan</span></div>
-      <div class="card-stat"><span class="label">Peserta Seharusnya</span><span class="value" id="statSeharusnya">120</span><span class="sub">total terdaftar</span></div>
-      <div class="card-stat green"><span class="label">Peserta Hadir</span><span class="value" id="statHadir">113</span><span class="sub">94% kehadiran</span></div>
-      <div class="card-stat red"><span class="label">Peserta Tidak Hadir</span><span class="value" id="statTidakHadir">7</span><span class="sub">alfa/sakit/izin</span></div>
-      <div class="card-stat amber"><span class="label">Tingkat Kehadiran</span><span class="value" id="statPersenBig">94%</span><span class="sub">dari total seharusnya</span></div>
-    </div>
-    <div class="rekap">
-      <div class="rekap-head">
-        <h2><span class="ico">PDF</span>Rekap &amp; Unduh PDF</h2>
-        <span class="info">Pilih mode rekap lalu klik Download PDF</span>
-      </div>
-      <div class="rekap-body">
-        <div class="rekap-mode">
-          <label class="active"><input type="radio" name="rekapMode" value="sesi" checked> Per Sesi (Mata Pelajaran)</label>
-          <label><input type="radio" name="rekapMode" value="hari"> Per Hari</label>
-        </div>
-        <div class="rekap-fields" id="rekapFieldsSesi">
-          <div class="field"><label>Mata Pelajaran</label>
-            <select id="rekapMapel"><option>Matematika</option><option>Bahasa Inggris</option><option>Fisika</option><option>Biologi</option></select>
-          </div>
-          <div class="field"><label>Kelas (opsional)</label>
-            <select id="rekapKelasSesi"><option value="ALL">— Semua Kelas —</option><option>X IPA 1</option><option>X IPA 2</option></select>
-          </div>
-        </div>
-        <div class="rekap-fields single" id="rekapFieldsHari" style="display:none">
-          <div class="field"><label>Hari, Tanggal</label>
-            <select id="rekapHari"><option>Senin, 01 Des 2025</option><option>Selasa, 02 Des 2025</option></select>
-          </div>
-        </div>
-        <button type="button" id="btnDownloadPdf" class="btn btn-primary">Download PDF</button>
-      </div>
-    </div>
-    <div class="panel">
-      <div class="panel-head"><h2>Detail Data — Semua Kelas</h2><span class="info" id="rowCount">4 baris</span></div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr>
-            <th>#</th><th>Waktu</th><th>Mata Pelajaran</th><th>Hari, Tanggal</th><th>Pengawas</th><th>Ruang</th><th>Kelas</th>
-            <th style="text-align:center">Seharusnya</th><th style="text-align:center">Hadir</th><th style="text-align:center">Tidak Hadir</th>
-            <th>Nama Peserta Tidak Hadir</th><th>Nomer Tidak Hadir</th><th>Keterangan</th><th style="text-align:center">Rekap</th>
-          </tr></thead>
-          <tbody id="tbody"></tbody>
-        </table>
-      </div>
-    </div>
-    <div class="footnote">Sumber data: spreadsheet pusat panitia. Aplikasi ini bersifat <strong>read-only</strong>: hanya menampilkan, tidak mengubah data. <span class="ro">READ-ONLY</span></div>
-  </main>
-  <div class="toast" id="toast"></div>
-  <script>
-    var masterRows = [
-      {timestamp:'2025-12-01 07:30', mapel:'Matematika', hariTanggal:'Senin, 01 Des 2025', pengawas:'Budi Santoso', ruang:'R-101', kelas:'X IPA 1', pesertaSeharusnya:30, pesertaHadir:29, pesertaTidakHadir:1, namaTidakHadir:'Andi Wijaya', nomerTidakHadir:'0123456781', keterangan:'Sakit'},
-      {timestamp:'2025-12-01 07:30', mapel:'Bahasa Inggris', hariTanggal:'Senin, 01 Des 2025', pengawas:'Siti Aminah', ruang:'R-102', kelas:'X IPA 2', pesertaSeharusnya:30, pesertaHadir:28, pesertaTidakHadir:2, namaTidakHadir:'Rina Marlina\nDewi Lestari', nomerTidakHadir:'0123456782\n0123456783', keterangan:'Izin'},
-      {timestamp:'2025-12-01 09:45', mapel:'Fisika', hariTanggal:'Senin, 01 Des 2025', pengawas:'Ahmad Fauzi', ruang:'R-201', kelas:'XI IPS 1', pesertaSeharusnya:30, pesertaHadir:28, pesertaTidakHadir:2, namaTidakHadir:'Joko Susilo\nMaya Putri', nomerTidakHadir:'0123456784\n0123456785', keterangan:'Alfa'},
-      {timestamp:'2025-12-01 09:45', mapel:'Biologi', hariTanggal:'Senin, 01 Des 2025', pengawas:'Endang Susilowati', ruang:'R-202', kelas:'XI IPS 1', pesertaSeharusnya:30, pesertaHadir:28, pesertaTidakHadir:2, namaTidakHadir:'Bayu Setiawan\nNina Kartika', nomerTidakHadir:'0123456786\n0123456787', keterangan:'Sakit'}
-    ];
-    var displayRows = masterRows.slice();
-    function esc(s){ if(s==null)return''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-    function num(n){ return (Number(n)||0).toLocaleString('id-ID'); }
-    function pill(c,t){ return '<span class="pill '+c+'">'+esc(t)+'</span>'; }
-    function showToast(m){ var el=document.getElementById('toast'); el.textContent=m; el.className='toast show'; setTimeout(function(){el.className='toast';},2600); }
-    function renderRows(rows){
-      var tb=document.getElementById('tbody');
-      if(!rows.length){tb.innerHTML='<tr><td colspan="14" style="padding:40px;text-align:center;color:#6b7280">Tidak ada data.</td></tr>';return;}
-      var html='';
-      for(var i=0;i<rows.length;i++){
-        var r=rows[i];
-        html+='<tr>'+
-          '<td class="small-muted">'+(i+1)+'</td>'+
-          '<td class="small-muted">'+esc(r.timestamp)+'</td>'+
-          '<td><strong>'+esc(r.mapel)+'</strong></td>'+
-          '<td>'+esc(r.hariTanggal)+'</td>'+
-          '<td>'+esc(r.pengawas)+'</td>'+
-          '<td>'+esc(r.ruang)+'</td>'+
-          '<td>'+pill('kelas',r.kelas)+'</td>'+
-          '<td style="text-align:center">'+pill('total',num(r.pesertaSeharusnya))+'</td>'+
-          '<td style="text-align:center">'+pill('hadir',num(r.pesertaHadir))+'</td>'+
-          '<td style="text-align:center">'+pill('absen',num(r.pesertaTidakHadir))+'</td>'+
-          '<td class="nama-list">'+esc(r.namaTidakHadir)+'</td>'+
-          '<td class="small-muted">'+esc(r.nomerTidakHadir)+'</td>'+
-          '<td class="small-muted">'+esc(r.keterangan)+'</td>'+
-          '<td style="text-align:center"><button class="btn-pdf" data-row="'+i+'">PDF</button></td>'+
-        '</tr>';
-      }
-      tb.innerHTML=html;
-    }
-    function computeSummary(rows){
-      var s=0,h=0,t=0; for(var i=0;i<rows.length;i++){s+=+rows[i].pesertaSeharusnya||0;h+=+rows[i].pesertaHadir||0;t+=+rows[i].pesertaTidakHadir||0;}
-      return {jumlahRuang:rows.length,pesertaSeharusnya:s,pesertaHadir:h,pesertaTidakHadir:t,persentaseHadir:s>0?Math.round(h/s*1000)/10:0};
-    }
-    function generatePdf(rows,title,subtitle,fileName){
-      var jsPDF=window.jspdf.jsPDF;
-      var doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
-      doc.setFillColor(11,36,71);doc.rect(0,0,297,22,'F');
-      doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text(title,14,13);
-      doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(subtitle,14,19);
-      var sum=computeSummary(rows);
-      doc.setTextColor(11,36,71);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('Ringkasan',14,32);
-      doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(80);
-      var lines=['Jumlah Sesi/Ruang : '+sum.jumlahRuang,'Peserta Seharusnya: '+sum.pesertaSeharusnya,'Peserta Hadir     : '+sum.pesertaHadir,'Peserta Tidak Hadir: '+sum.pesertaTidakHadir,'Tingkat Kehadiran : '+sum.persentaseHadir+'%'];
-      var y=38; for(var i=0;i<lines.length;i++){doc.text(lines[i],14,y);y+=5;}
-      doc.autoTable({
-        startY:68,
-        head:[['Hari/Tanggal','Mata Pelajaran','Pengawas','Ruang','Kelas','Sehar.','Hadir','Tdk','Nama Peserta Tidak Hadir','Nomer','Keterangan']],
-        body:rows.map(function(r){return [r.hariTanggal||'-',r.mapel||'-',r.pengawas||'-',r.ruang||'-',r.kelas||'-',r.pesertaSeharusnya||0,r.pesertaHadir||0,r.pesertaTidakHadir||0,r.namaTidakHadir||'-',r.nomerTidakHadir||'-',r.keterangan||'-'];}),
-        styles:{fontSize:8,cellPadding:2,overflow:'linebreak'},
-        headStyles:{fillColor:[25,55,109],textColor:255,fontSize:8},
-        alternateRowStyles:{fillColor:[245,247,250]},
-        columnStyles:{0:{cellWidth:30},1:{cellWidth:28},2:{cellWidth:30},3:{cellWidth:18},4:{cellWidth:20},5:{cellWidth:12},6:{cellWidth:12},7:{cellWidth:10},8:{cellWidth:55},9:{cellWidth:25},10:{cellWidth:30}},
-        margin:{left:14,right:14}
-      });
-      var pc=doc.internal.getNumberOfPages();
-      var ts=new Date().toLocaleString('id-ID',{timeZone:'Asia/Jakarta'});
-      for(var p=1;p<=pc;p++){doc.setPage(p);doc.setFontSize(7);doc.setTextColor(150);doc.text('Diunduh: '+ts+'  |  Sumber: spreadsheet panitia  |  Read-only',14,203);doc.text('Halaman '+p+'/'+pc,283,203,{align:'right'});}
-      doc.save(fileName);
-    }
-    function sanitizeName(s){return String(s||'').replace(/[^a-zA-Z0-9_-]+/g,'_').slice(0,40);}
-    function downloadPdfPerRow(idx){
-      var r=displayRows[idx]; if(!r){showToast('Tidak ada data',true);return;}
-      var title='Rekap Sesi: '+r.mapel;
-      var sub='Kelas: '+r.kelas+'  |  Hari: '+r.hariTanggal+'  |  Ruang: '+r.ruang+'  |  Pengawas: '+r.pengawas;
-      generatePdf([r],title,sub,'rekap_'+sanitizeName(r.mapel)+'_'+sanitizeName(r.kelas)+'_'+sanitizeName(r.hariTanggal)+'.pdf');
-      showToast('PDF berhasil dibuat');
-    }
-    // Render table
-    renderRows(displayRows);
-    // Wire events
-    document.getElementById('btnDownloadPdf').addEventListener('click',function(){
-      var mode=document.querySelector('input[name="rekapMode"]:checked').value;
-      if(mode==='sesi'){
-        var mapel=document.getElementById('rekapMapel').value;
-        var kelas=document.getElementById('rekapKelasSesi').value;
-        var rows=masterRows.filter(function(r){return r.mapel===mapel && (!kelas||kelas==='ALL'||r.kelas===kelas);});
-        generatePdf(rows,'Rekap Sesi: '+mapel,'Mapel: '+mapel+(kelas&&kelas!=='ALL'?' | Kelas: '+kelas:' | Semua Kelas'),'rekap_sesi_'+sanitizeName(mapel)+'.pdf');
-      } else {
-        var hari=document.getElementById('rekapHari').value;
-        var rows=masterRows.filter(function(r){return r.hariTanggal===hari;});
-        generatePdf(rows,'Rekap Per Hari: '+hari,'Hari/Tanggal: '+hari,'rekap_hari_'+sanitizeName(hari)+'.pdf');
-      }
-      showToast('PDF berhasil dibuat');
-    });
-    document.querySelectorAll('input[name="rekapMode"]').forEach(function(r){
-      r.addEventListener('change',function(){
-        var mode=document.querySelector('input[name="rekapMode"]:checked').value;
-        document.getElementById('rekapFieldsSesi').style.display=mode==='sesi'?'':'none';
-        document.getElementById('rekapFieldsHari').style.display=mode==='hari'?'':'none';
-        document.querySelectorAll('.rekap-mode label').forEach(function(l){var i=l.querySelector('input');l.classList.toggle('active',i&&i.checked);});
-      });
-    });
-    document.getElementById('tbody').addEventListener('click',function(ev){
-      var t=ev.target; if(t&&t.classList&&t.classList.contains('btn-pdf')){var idx=parseInt(t.getAttribute('data-row'),10);if(!isNaN(idx))downloadPdfPerRow(idx);}
-    });
-  </script>
-</body>
-</html>
+<div class="topbar"><div class="wrap">
+<h1>Data Pengawasan Ujian <span class="badge">Per Kelas</span></h1>
+<div class="right"><div class="meta"><span><span class="dot"></span><span id="cacheStatus">dari cache · 2m lalu · 120ms</span></span></div>
+<button type="button" class="btn-refresh"><span>↻</span><span>Muat Ulang</span></button>
+</div></div></div>
+<main>
+<div class="filters">
+<div class="field"><label>Filter Kelas</label><select><option>— Semua Kelas —</option><option>X IPA 1</option><option>X IPA 2</option></select></div>
+<div class="field"><label>Pencarian</label><input type="search" placeholder="Cari mapel, pengawas, nama peserta…"></div>
+</div>
+<div class="stats">
+<div class="card-stat"><span class="label">Jumlah Ruang</span><span class="value">4</span><span class="sub">sesi pengawasan</span></div>
+<div class="card-stat"><span class="label">Peserta Seharusnya</span><span class="value">120</span><span class="sub">total terdaftar</span></div>
+<div class="card-stat green"><span class="label">Peserta Hadir</span><span class="value">113</span><span class="sub">94% kehadiran</span></div>
+<div class="card-stat red"><span class="label">Peserta Tidak Hadir</span><span class="value">7</span><span class="sub">alfa/sakit/izin</span></div>
+<div class="card-stat amber"><span class="label">Tingkat Kehadiran</span><span class="value">94%</span><span class="sub">dari total seharusnya</span></div>
+</div>
+<div class="rekap">
+<div class="rekap-head"><h2><span class="ico">PDF</span>Rekap &amp; Unduh PDF</h2><span class="info">Pilih mode rekap lalu klik Download PDF</span></div>
+<div class="rekap-body">
+<div class="rekap-mode"><label class="active"><input type="radio" name="rm" checked> Per Sesi (Mata Pelajaran)</label><label><input type="radio" name="rm"> Per Hari</label></div>
+<div class="rekap-fields"><div class="field"><label>Mata Pelajaran</label><select><option>Matematika</option><option>Fisika</option></select></div><div class="field"><label>Kelas (opsional)</label><select><option value="ALL">— Semua Kelas —</option></select></div></div>
+<button class="btn btn-primary">Download PDF</button>
+</div></div>
+<div class="panel"><div class="panel-head"><h2>Detail Data — Semua Kelas (urut per Ruang)</h2><span class="info">4 baris</span></div>
+<div class="table-wrap"><table><thead><tr><th>#</th><th>Ruang</th><th>Mata Pelajaran</th><th>Hari, Tanggal</th><th>Pengawas</th><th>Kelas</th><th style="text-align:center">Seharusnya</th><th style="text-align:center">Hadir</th><th style="text-align:center">Tidak Hadir</th><th>Nama Peserta Tidak Hadir</th><th>Nomer</th><th>Keterangan</th><th>Waktu Update</th><th style="text-align:center">Rekap</th></tr></thead>
+<tbody id="tbody"></tbody></table></div>
+<div class="cards" id="cardList"></div>
+</div>
+<div class="footnote">Data diurutkan per Ruang (1 → 27). Sumber: spreadsheet panitia (kolom A=Timestamp, B=Mata Pelajaran, C=Hari/Tanggal). Aplikasi bersifat <strong>read-only</strong>. <span class="ro">READ-ONLY</span></div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+var masterRows=[
+{timestamp:'2025-12-01 09:45',mapel:'Biologi',hariTanggal:'Senin, 01 Des 2025',pengawas:'Endang Susilowati',ruang:'Ruang 1',kelas:'XI IPS 1',pesertaSeharusnya:30,pesertaHadir:28,pesertaTidakHadir:2,namaTidakHadir:'Bayu Setiawan\nNina Kartika',nomerTidakHadir:'006\n007',keterangan:'Sakit'},
+{timestamp:'2025-12-01 07:30',mapel:'Matematika',hariTanggal:'Senin, 01 Des 2025',pengawas:'Budi Santoso',ruang:'Ruang 2',kelas:'X IPA 1',pesertaSeharusnya:30,pesertaHadir:29,pesertaTidakHadir:1,namaTidakHadir:'Andi Wijaya',nomerTidakHadir:'001',keterangan:'Sakit'},
+{timestamp:'2025-12-01 07:30',mapel:'Bahasa Inggris',hariTanggal:'Senin, 01 Des 2025',pengawas:'Siti Aminah',ruang:'Ruang 10',kelas:'X IPA 2',pesertaSeharusnya:30,pesertaHadir:28,pesertaTidakHadir:2,namaTidakHadir:'Rina Marlina\nDewi Lestari',nomerTidakHadir:'002\n003',keterangan:'Izin'},
+{timestamp:'2025-12-01 09:45',mapel:'Fisika',hariTanggal:'Senin, 01 Des 2025',pengawas:'Ahmad Fauzi',ruang:'Ruang 27',kelas:'XI IPS 1',pesertaSeharusnya:30,pesertaHadir:28,pesertaTidakHadir:2,namaTidakHadir:'Joko Susilo\nMaya Putri',nomerTidakHadir:'004\n005',keterangan:'Alfa'}
+];
+function esc(s){if(s==null)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function num(n){return(Number(n)||0).toLocaleString('id-ID')}
+function pill(c,t){return'<span class="pill '+c+'">'+esc(t)+'</span>'}
+var displayRows=masterRows.slice();
+function renderTable(rows){
+var html='';
+for(var i=0;i<rows.length;i++){var r=rows[i];
+html+='<tr><td class="small-muted">'+(i+1)+'</td><td>'+pill('ruang',r.ruang)+'</td><td><strong>'+esc(r.mapel)+'</strong></td><td>'+esc(r.hariTanggal)+'</td><td>'+esc(r.pengawas)+'</td><td>'+pill('kelas',r.kelas)+'</td><td style="text-align:center">'+pill('total',num(r.pesertaSeharusnya))+'</td><td style="text-align:center">'+pill('hadir',num(r.pesertaHadir))+'</td><td style="text-align:center">'+pill('absen',num(r.pesertaTidakHadir))+'</td><td class="nama-list">'+esc(r.namaTidakHadir)+'</td><td class="small-muted">'+esc(r.nomerTidakHadir)+'</td><td class="small-muted">'+esc(r.keterangan)+'</td><td class="small-muted">'+esc(r.timestamp)+'</td><td style="text-align:center"><button class="btn-pdf" data-row="'+i+'">PDF</button></td></tr>';}
+document.getElementById('tbody').innerHTML=html;
+}
+function renderCards(rows){
+var html='';
+for(var i=0;i<rows.length;i++){var r=rows[i];
+html+='<div class="card-row"><div class="cr-head"><span class="cr-title">'+esc(r.mapel)+'</span><span class="cr-ruang">'+esc(String(r.ruang).toUpperCase())+'</span></div><div class="cr-sub">'+esc(r.hariTanggal)+'</div><div class="cr-meta"><div><div class="lbl">Kelas</div><div class="val">'+esc(r.kelas)+'</div></div><div><div class="lbl">Pengawas</div><div class="val">'+esc(r.pengawas)+'</div></div></div><div class="cr-stats"><div class="cr-stat s"><span class="n">'+num(r.pesertaSeharusnya)+'</span><span class="l">Sehar.</span></div><div class="cr-stat h"><span class="n">'+num(r.pesertaHadir)+'</span><span class="l">Hadir</span></div><div class="cr-stat t"><span class="n">'+num(r.pesertaTidakHadir)+'</span><span class="l">Tdk</span></div></div><div class="cr-detail"><span class="lbl">Tidak Hadir</span><div class="v">'+esc(r.namaTidakHadir)+'</div></div><div class="cr-actions"><button class="btn-pdf" data-row="'+i+'">Download PDF</button></div></div>';}
+document.getElementById('cardList').innerHTML=html;
+}
+renderTable(displayRows);renderCards(displayRows);
+</script>
+</body></html>
