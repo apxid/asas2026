@@ -1,1 +1,968 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daftar Korektor - SMP N 1 Moga</title>
+<meta name="description" content="Daftar Korektor Lembar Jawab Asas - SMP N 1 Moga. Backend Google Spreadsheet via Google Apps Script.">
+<style>
+  :root {
+    --primary: #1e40af;
+    --primary-dark: #1e3a8a;
+    --primary-light: #dbeafe;
+    --accent: #f59e0b;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --success: #16a34a;
+    --danger: #dc2626;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.05);
+  }
 
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 100vh;
+    font-size: 15px;
+  }
+
+  /* ============ HEADER ============ */
+  .header {
+    background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+    color: #fff;
+    padding: 24px 16px;
+    box-shadow: var(--shadow-md);
+  }
+  .header-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .header-logo {
+    width: 56px;
+    height: 56px;
+    background: rgba(255,255,255,0.15);
+    border: 2px solid rgba(255,255,255,0.4);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.1;
+    flex-shrink: 0;
+  }
+  .header-title h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    margin-bottom: 2px;
+  }
+  .header-title p {
+    font-size: 13px;
+    opacity: 0.9;
+  }
+  .header-badges {
+    margin-left: auto;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+
+  /* ============ CONTAINER ============ */
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px 16px 40px;
+  }
+
+  /* ============ TOOLBAR ============ */
+  .toolbar {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .toolbar input[type="search"],
+  .toolbar select {
+    padding: 8px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    font-size: 14px;
+    background: #fff;
+    color: var(--text);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .toolbar input[type="search"] {
+    flex: 1;
+    min-width: 200px;
+  }
+  .toolbar input[type="search"]:focus,
+  .toolbar select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-light);
+  }
+  .toolbar select { min-width: 160px; cursor: pointer; }
+
+  .btn {
+    padding: 8px 14px;
+    border: 1px solid var(--border-strong);
+    background: #fff;
+    color: var(--text);
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { background: var(--bg); border-color: var(--muted); }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  .btn-primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
+  .btn-group {
+    display: inline-flex;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .btn-group .btn {
+    border: none;
+    border-radius: 0;
+    padding: 8px 14px;
+  }
+  .btn-group .btn.active {
+    background: var(--primary);
+    color: #fff;
+  }
+
+  .toolbar-spacer { flex: 1; }
+
+  /* ============ STATS ============ */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+  .stat-card .label {
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .stat-card .value {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--primary);
+  }
+  .stat-card .sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* ============ TABLE VIEW ============ */
+  .table-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  thead { background: var(--primary-light); }
+  th {
+    text-align: left;
+    padding: 12px 14px;
+    font-weight: 600;
+    color: var(--primary-dark);
+    border-bottom: 2px solid var(--border-strong);
+    white-space: nowrap;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  td {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: #f8fafc; }
+  td.no { text-align: center; font-weight: 600; color: var(--muted); width: 50px; }
+  td.nama { font-weight: 500; }
+  td.mapel span {
+    display: inline-block;
+    background: var(--primary-light);
+    color: var(--primary-dark);
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  td.kelas {
+    font-family: "SF Mono", Monaco, Consolas, "Courier New", monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--primary-dark);
+  }
+  td.hari { color: var(--muted); font-size: 13px; }
+  .empty-row td {
+    text-align: center;
+    color: var(--muted);
+    padding: 40px 14px;
+    font-style: italic;
+  }
+
+  /* ============ CARD VIEW (untuk layar) ============ */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+  }
+  .card {
+    background: var(--card);
+    border: 2px solid #000;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .card-header {
+    background: #000;
+    color: #fff;
+    text-align: center;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 6px;
+    letter-spacing: 1px;
+  }
+  .card-body { padding: 12px 14px; }
+  .card-field {
+    border-bottom: 1px dotted #999;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+  }
+  .card-field:last-child { border-bottom: none; margin-bottom: 0; }
+  .card-field-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 2px;
+  }
+  .card-field-value {
+    font-weight: 700;
+    line-height: 1.25;
+    word-wrap: break-word;
+  }
+  .card-field-value.nama { font-size: 16px; }
+  .card-field-value.mapel { font-size: 14px; }
+  .card-field-value.kelas { font-size: 16px; font-family: monospace; color: var(--primary-dark); }
+
+  /* ============ LOADING / ERROR ============ */
+  .loading, .error-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 40px 20px;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .loading { color: var(--muted); }
+  .loading .spinner {
+    width: 32px;
+    height: 32px;
+    border: 3px solid var(--border);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    margin: 0 auto 12px;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error-box {
+    color: var(--danger);
+    border-color: #fecaca;
+    background: #fef2f2;
+  }
+  .error-box h3 { margin-bottom: 8px; font-size: 16px; }
+  .error-box p { font-size: 13px; color: #7f1d1d; margin-bottom: 12px; }
+  .error-box code {
+    background: #fff;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    border: 1px solid #fecaca;
+  }
+  .demo-banner {
+    background: #fef3c7;
+    border: 1px solid #fcd34d;
+    color: #92400e;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .demo-banner strong { font-weight: 700; }
+
+  /* ============ FOOTER ============ */
+  .footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    padding: 24px 16px;
+    border-top: 1px solid var(--border);
+    margin-top: 40px;
+  }
+  .footer a { color: var(--primary); text-decoration: none; }
+  .footer a:hover { text-decoration: underline; }
+
+  /* ============ PRINT (Kartu F4 Landscape, 4 per halaman) ============ */
+  @media print {
+    @page { size: 330mm 215mm; margin: 0; }
+    body { background: #fff; font-size: 12pt; }
+    .header, .toolbar, .stats, .table-wrap, .footer, .demo-banner, .loading, .error-box { display: none !important; }
+    .container { padding: 0; max-width: none; }
+
+    .print-area {
+      display: block !important;
+      width: 330mm;
+      height: auto;
+    }
+    .print-page {
+      width: 330mm;
+      height: 215mm;
+      position: relative;
+      page-break-after: always;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+    }
+    .print-page:last-child { page-break-after: auto; }
+
+    .print-card {
+      padding: 8mm;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .print-card-header {
+      text-align: center;
+      font-weight: bold;
+      font-size: 16pt;
+      padding: 5px;
+      letter-spacing: 2px;
+      border: 2.5px solid #000;
+      border-bottom: none;
+    }
+    .print-card-body {
+      border: 2.5px solid #000;
+      border-top: 2.5px solid #000;
+      padding: 10px 14px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+    }
+    .print-field {
+      border-bottom: 1.5px dotted #888;
+      padding-bottom: 6px;
+    }
+    .print-field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .print-field-label {
+      font-size: 10pt;
+      font-weight: bold;
+      color: #444;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 3px;
+    }
+    .print-field-value {
+      font-weight: bold;
+      line-height: 1.2;
+    }
+    .print-field-value.nama { font-size: 19pt; }
+    .print-field-value.mapel { font-size: 16pt; }
+    .print-field-value.kelas { font-size: 19pt; }
+
+    .cut-line-v {
+      position: absolute;
+      top: 0; left: 50%;
+      width: 0; height: 100%;
+      border-left: 2px dashed #000;
+      transform: translateX(-1px);
+      pointer-events: none;
+      z-index: 10;
+    }
+    .cut-line-h {
+      position: absolute;
+      top: 50%; left: 0;
+      width: 100%; height: 0;
+      border-top: 2px dashed #000;
+      transform: translateY(-1px);
+      pointer-events: none;
+      z-index: 10;
+    }
+    .cut-label {
+      position: absolute;
+      background: #fff;
+      font-size: 7pt;
+      font-weight: bold;
+      padding: 1px 4px;
+      z-index: 11;
+    }
+    .cut-label.top    { top: 1mm; left: 50%; transform: translateX(-50%); }
+    .cut-label.bottom { bottom: 1mm; left: 50%; transform: translateX(-50%); }
+    .cut-label.left   { left: 1mm; top: 50%; transform: translateY(-50%); }
+    .cut-label.right  { right: 1mm; top: 50%; transform: translateY(-50%); }
+  }
+
+  /* Print area disembunyikan di layar */
+  .print-area { display: none; }
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width: 640px) {
+    .header-title h1 { font-size: 18px; }
+    .header-title p { font-size: 12px; }
+    .header-badges { display: none; }
+    .toolbar input[type="search"] { min-width: 100%; }
+    .toolbar select { flex: 1; }
+    table { font-size: 13px; }
+    th, td { padding: 8px 10px; }
+    td.hari { display: none; }
+    th.hari { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="header-logo">LOGO<br>KAB<br>PEMALANG</div>
+    <div class="header-title">
+      <h1>Daftar Korektor Lembar Jawab Asas</h1>
+      <p>SMP N 1 Moga &middot; Tahun Pelajaran 2026/2027</p>
+    </div>
+    <div class="header-badges">
+      <span class="badge" id="badge-total">0 Korektor</span>
+      <span class="badge" id="badge-mapel">0 Mapel</span>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <div id="demo-banner" class="demo-banner" hidden>
+    <strong>MODE DEMO:</strong> Menampilkan data contoh. Untuk pakai data sendiri, isi <code>CONFIG.gasUrl</code> di dalam file <code>index.html</code> dengan URL Web App GAS Anda. Lihat <code>README.md</code> untuk panduan.
+  </div>
+
+  <div class="toolbar">
+    <input type="search" id="search" placeholder="Cari nama, mata pelajaran, atau kelas...">
+    <select id="filter-mapel">
+      <option value="">Semua Mata Pelajaran</option>
+    </select>
+    <div class="btn-group" role="group" aria-label="Mode tampilan">
+      <button class="btn active" data-view="table">Tabel</button>
+      <button class="btn" data-view="card">Kartu</button>
+    </div>
+    <div class="toolbar-spacer"></div>
+    <button class="btn" id="btn-refresh" title="Muat ulang data dari server">&#8635; Refresh</button>
+    <button class="btn btn-primary" id="btn-print">&#128424; Cetak Kartu</button>
+  </div>
+
+  <div class="stats" id="stats" hidden>
+    <div class="stat-card">
+      <div class="label">Total Korektor</div>
+      <div class="value" id="stat-total">0</div>
+      <div class="sub" id="stat-total-sub">-</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Mata Pelajaran</div>
+      <div class="value" id="stat-mapel">0</div>
+      <div class="sub" id="stat-mapel-sub">-</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Hari Penjadwalan</div>
+      <div class="value" id="stat-hari">0</div>
+      <div class="sub" id="stat-hari-sub">-</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Pencarian</div>
+      <div class="value" id="stat-filtered">0</div>
+      <div class="sub">dari <span id="stat-filtered-sub">0</span> total</div>
+    </div>
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <p>Memuat data korektor...</p>
+  </div>
+
+  <div class="error-box" id="error" hidden>
+    <h3>&#9888; Gagal memuat data</h3>
+    <p id="error-msg">Terjadi kesalahan.</p>
+    <button class="btn btn-primary" onclick="loadData()">Coba lagi</button>
+  </div>
+
+  <div class="table-wrap" id="table-wrap" hidden>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:50px">No</th>
+          <th>Nama Korektor</th>
+          <th>Mata Pelajaran</th>
+          <th>Kelas</th>
+          <th class="hari">Hari, Tanggal</th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+  </div>
+
+  <div id="card-wrap" hidden>
+    <div class="cards-grid" id="cards-grid"></div>
+  </div>
+
+  <!-- Area khusus untuk cetak (4 kartu per halaman F4 landscape) -->
+  <div class="print-area" id="print-area"></div>
+
+</main>
+
+<footer class="footer">
+  <p>&copy; 2026 SMP N 1 Moga &middot; Daftar Korektor Lembar Jawab Asas</p>
+  <p style="margin-top:4px">Frontend: GitHub Pages &middot; Backend: Google Apps Script + Google Spreadsheet</p>
+</footer>
+
+<script>
+  // ==========================================================================
+  // KONFIGURASI
+  // ==========================================================================
+  // Ganti URL di bawah dengan URL Web App GAS Anda (lihat README.md cara dapatkan).
+  // Jika dikosongkan (''), halaman akan tampil dalam MODE DEMO dengan data contoh.
+  const CONFIG = {
+    gasUrl: 'https://script.google.com/macros/s/AKfycbxQH1tozv4FZpBiEp-FR2XDXdSuxTXzBWMeQgv-yHchsyr8EISvA9UFcexzfTjJY2Q/exec',  // <-- ISI INI, contoh: 'https://script.google.com/macros/s/AKfycb.../exec'
+    schoolName: 'SMP N 1 Moga',
+    year: '2026/2027'
+  };
+
+  // ==========================================================================
+  // DATA DEMO (dipakai jika gasUrl kosong)
+  // ==========================================================================
+  const DEMO_DATA = [
+    { no:1,  nama:'Subkhi, S.Pd., M.Pd',                 mapel:'Bahasa Indonesia',         kelas:'8BCDE',                hari:'Senin, 7 Des 2026' },
+    { no:2,  nama:'Sri Atmadi, S.Pd.',                   mapel:'Bahasa Indonesia',         kelas:'8FGHI',                hari:'Senin, 7 Des 2026' },
+    { no:3,  nama:'Dian Indrayani, S.Pd.',               mapel:'Bahasa Indonesia',         kelas:'9ABCDE',               hari:'Senin, 7 Des 2026' },
+    { no:4,  nama:'Wigati Dwi Setiani, S.Pd.',           mapel:'Bahasa Indonesia',         kelas:'7E, 9FGHI',            hari:'Senin, 7 Des 2026' },
+    { no:5,  nama:'Winda Mayasari, S.Pd.',               mapel:'Bahasa Indonesia',         kelas:'7FGHI, 8A',            hari:'Senin, 7 Des 2026' },
+    { no:6,  nama:'Neli Rosidah, S.Pd.',                 mapel:'Bahasa Indonesia',         kelas:'7ABCD',                hari:'Senin, 7 Des 2026' },
+    { no:7,  nama:'Nur Jihan, S.Pd.I',                   mapel:'PABP',                     kelas:'7A, 8ABCDEFGHI',       hari:'Senin, 7 Des 2026' },
+    { no:8,  nama:'Noviyatunisa, S.Pd.',                 mapel:'PABP',                     kelas:'7B, 9ABCDEFGHI',       hari:'Senin, 7 Des 2026' },
+    { no:9,  nama:'Vina Afiatul Husna, S.Pd.I',          mapel:'PABP',                     kelas:'7CD',                  hari:'Senin, 7 Des 2026' },
+    { no:10, nama:'Wildan Bachtiar, S.Pd.',              mapel:'PABP',                     kelas:'7EFGHI',               hari:'Senin, 7 Des 2026' },
+    { no:11, nama:'Naryoto, S.Pd.',                      mapel:'Pendidikan Agama Kristen', kelas:'9',                    hari:'Senin, 7 Des 2026' },
+    { no:12, nama:'Mujiriana, S.Pd.',                    mapel:'Pendidikan Pancasila',     kelas:'8I, 9ABCDEFGHI',       hari:'Selasa, 8 Des 2026' },
+    { no:13, nama:'Ami Aeni Nadhifah, S.Pd.',            mapel:'Pendidikan Pancasila',     kelas:'7ABCDEFGHI, 8H',       hari:'Selasa, 8 Des 2026' },
+    { no:14, nama:'Vina Afiatul Husna, S.Pd.I',          mapel:'Pendidikan Pancasila',     kelas:'8FG',                  hari:'Selasa, 8 Des 2026' },
+    { no:15, nama:'Wildan Bachtiar, S.Pd.',              mapel:'Pendidikan Pancasila',     kelas:'8ABCDE',               hari:'Selasa, 8 Des 2026' },
+    { no:16, nama:'Santi Sulastri, S.Pd.',               mapel:'Informatika',              kelas:'7ABCDEFGHI',           hari:'Selasa, 8 Des 2026' },
+    { no:17, nama:'Hermawan S P, S.Kom',                 mapel:'Informatika',              kelas:'8ABCDEFGHI',           hari:'Selasa, 8 Des 2026' },
+    { no:18, nama:'Yanuar Bayu Triyono, S.I.Pust',       mapel:'Informatika',              kelas:'9ABCDEFGHI',           hari:'Selasa, 8 Des 2026' },
+    { no:19, nama:'Ida Agustin, S.Pd.',                  mapel:'Bahasa Inggris',           kelas:'9ABCDEFG',             hari:'Rabu, 9 Des 2026' },
+    { no:20, nama:'Dwi Susanti, S.Pd.',                  mapel:'Bahasa Inggris',           kelas:'8ABCD, 9HI',           hari:'Rabu, 9 Des 2026' },
+    { no:21, nama:'Eriza Irma Ganarsih, S.Pd.',          mapel:'Bahasa Inggris',           kelas:'7AB, 8EFGHI',          hari:'Rabu, 9 Des 2026' },
+    { no:22, nama:'Puspa Indah P, S.Pd.',                mapel:'Bahasa Inggris',           kelas:'7CDEFGHI',             hari:'Rabu, 9 Des 2026' },
+    { no:23, nama:'Lutwi, S.Pd.',                        mapel:'Seni Budaya',              kelas:'7ABCDEFGHI',           hari:'Rabu, 9 Des 2026' },
+    { no:24, nama:"Muhamad Rizqi As'ari, S.Pd.",         mapel:'Seni Budaya',              kelas:'8DEFGHI',              hari:'Rabu, 9 Des 2026' },
+    { no:25, nama:'Fitri Aji Nury Astuti',               mapel:'Seni Budaya',              kelas:'8ABC',                 hari:'Rabu, 9 Des 2026' },
+    { no:26, nama:'Uji Lestari, S.Pd.',                  mapel:'Prakarya',                 kelas:'9ABCDEFGHI',           hari:'Rabu, 9 Des 2026' },
+    { no:27, nama:'Naryoto, S.Pd.',                      mapel:'IPA',                      kelas:'7ABCDE',               hari:'Kamis, 10 Des 2026' },
+    { no:28, nama:'Aya Sofiyani, S.Pd., M.Pd.',          mapel:'IPA',                      kelas:'7FGHI, 8I',            hari:'Kamis, 10 Des 2026' },
+    { no:29, nama:'Susanto, S.Pd.',                      mapel:'IPA',                      kelas:'9ABCDE',               hari:'Kamis, 10 Des 2026' },
+    { no:30, nama:'Muji Juli Asri, S.Pd.Si',             mapel:'IPA',                      kelas:'8AB, 9FGHI',           hari:'Kamis, 10 Des 2026' },
+    { no:31, nama:'Sulistiyaningsih, S.Pd.',             mapel:'IPA',                      kelas:'8CDEFGH',              hari:'Kamis, 10 Des 2026' },
+    { no:32, nama:'Agung Ifnu Prakoso, S.Pd.',           mapel:'Penjasorkes',              kelas:'9A-I',                 hari:'Kamis, 10 Des 2026' },
+    { no:33, nama:'Tegar Widyantara Pamungkas, S.Pd.',   mapel:'Penjasorkes',              kelas:'8A-I',                 hari:'Kamis, 10 Des 2026' },
+    { no:34, nama:'Irfaur Rosyidin, S.Pd.',              mapel:'Penjasorkes',              kelas:'7A-I',                 hari:'Kamis, 10 Des 2026' },
+    { no:35, nama:'Harta, S.Pd.',                        mapel:'Matematika',               kelas:'8ABCDE',               hari:'Jumat, 11 Des 2026' },
+    { no:36, nama:'Ikhda Khusnayaeni, S.Pd.',            mapel:'Matematika',               kelas:'7A, 9ABCD',            hari:'Jumat, 11 Des 2026' },
+    { no:37, nama:'Hertopo',                             mapel:'Matematika',               kelas:'9EFGHI',               hari:'Jumat, 11 Des 2026' },
+    { no:38, nama:'Luqman, S.Pd.',                       mapel:'Matematika',               kelas:'7GH',                  hari:'Jumat, 11 Des 2026' },
+    { no:39, nama:'Jakiyatun Nafiah, S.Pd.',             mapel:'Matematika',               kelas:'7BCDEF',               hari:'Jumat, 11 Des 2026' },
+    { no:40, nama:'Liya Mawadah, S.Pd.',                 mapel:'Matematika',               kelas:'7I, 8FGHI',            hari:'Jumat, 11 Des 2026' },
+    { no:41, nama:'Sutejo, S.Pd.',                       mapel:'IPS',                      kelas:'9ABCDEI',              hari:'Sabtu, 12 Des 2026' },
+    { no:42, nama:'Hemi Prasetyowati, S.E.',             mapel:'IPS',                      kelas:'7ABCDEFG',             hari:'Sabtu, 12 Des 2026' },
+    { no:43, nama:'Ifki Reziana, S.Pd.',                 mapel:'IPS',                      kelas:'8ABCD, 9FGH',          hari:'Sabtu, 12 Des 2026' },
+    { no:44, nama:"Muhamad Rizqi As'ari, S.Pd.",         mapel:'IPS',                      kelas:'7HI',                  hari:'Sabtu, 12 Des 2026' },
+    { no:45, nama:'Fitri Aji Nury Astuti, S.Pd., M.Pd.', mapel:'IPS',                      kelas:'8EFGHI',               hari:'Sabtu, 12 Des 2026' },
+    { no:46, nama:'Emi Herowati, S.Pd.',                 mapel:'Bahasa Jawa',              kelas:'7EFGHI, 9ABCDEFGHI',   hari:'Sabtu, 12 Des 2026' },
+    { no:47, nama:'Herdiana Melati Sukma, S.Pd.',        mapel:'Bahasa Jawa',              kelas:'7ABCD, 8ABCDEFGHI',    hari:'Sabtu, 12 Des 2026' }
+  ];
+
+  // ==========================================================================
+  // STATE
+  // ==========================================================================
+  let allData = [];
+  let filteredData = [];
+  let currentView = 'table';
+  let isDemo = false;
+
+  // ==========================================================================
+  // ELEMENTS
+  // ==========================================================================
+  const $ = (id) => document.getElementById(id);
+  const els = {
+    loading:    $('loading'),
+    error:      $('error'),
+    errorMsg:   $('error-msg'),
+    demoBanner: $('demo-banner'),
+    stats:      $('stats'),
+    tableWrap:  $('table-wrap'),
+    tableBody:  $('table-body'),
+    cardWrap:   $('card-wrap'),
+    cardsGrid:  $('cards-grid'),
+    search:     $('search'),
+    filterMapel:$('filter-mapel'),
+    printArea:  $('print-area'),
+    badgeTotal: $('badge-total'),
+    badgeMapel: $('badge-mapel'),
+    statTotal:  $('stat-total'),
+    statTotalSub:$('stat-total-sub'),
+    statMapel:  $('stat-mapel'),
+    statMapelSub:$('stat-mapel-sub'),
+    statHari:   $('stat-hari'),
+    statHariSub:$('stat-hari-sub'),
+    statFiltered:$('stat-filtered'),
+    statFilteredSub:$('stat-filtered-sub')
+  };
+
+  // ==========================================================================
+  // LOAD DATA
+  // ==========================================================================
+  async function loadData() {
+    showLoading(true);
+    hideError();
+
+    // Mode demo jika gasUrl belum diisi
+    if (!CONFIG.gasUrl) {
+      isDemo = true;
+      els.demoBanner.hidden = false;
+      allData = DEMO_DATA.slice();
+      showLoading(false);
+      renderAll();
+      return;
+    }
+
+    // Mode produksi: fetch dari GAS
+    isDemo = false;
+    els.demoBanner.hidden = true;
+    try {
+      const url = CONFIG.gasUrl + (CONFIG.gasUrl.includes('?') ? '&' : '?') + 'action=list&t=' + Date.now();
+      const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error || 'Response tidak sukses');
+      allData = json.data || [];
+      showLoading(false);
+      renderAll();
+    } catch (err) {
+      showLoading(false);
+      showError(
+        'Tidak bisa mengambil data dari Web App GAS. Pastikan: ' +
+        '(1) URL <code>CONFIG.gasUrl</code> sudah benar, ' +
+        '(2) Web App sudah di-deploy dengan akses <code>Anyone</code>, ' +
+        '(3) Spreadsheet sudah berisi data. <br><br>Pesan error: ' + err.message
+      );
+    }
+  }
+
+  // ==========================================================================
+  // RENDER ALL
+  // ==========================================================================
+  function renderAll() {
+    setupFilterMapel();
+    applyFilter();
+    renderStats();
+  }
+
+  // ==========================================================================
+  // FILTER MATA PELAJARAN DROPDOWN
+  // ==========================================================================
+  function setupFilterMapel() {
+    const mapels = [...new Set(allData.map(k => k.mapel).filter(Boolean))].sort();
+    const current = els.filterMapel.value;
+    els.filterMapel.innerHTML = '<option value="">Semua Mata Pelajaran</option>' +
+      mapels.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+    if (current) els.filterMapel.value = current;
+  }
+
+  // ==========================================================================
+  // APPLY FILTER (search + mapel)
+  // ==========================================================================
+  function applyFilter() {
+    const q = els.search.value.trim().toLowerCase();
+    const f = els.filterMapel.value;
+    filteredData = allData.filter(k => {
+      const matchSearch = !q ||
+        (k.nama && k.nama.toLowerCase().includes(q)) ||
+        (k.mapel && k.mapel.toLowerCase().includes(q)) ||
+        (k.kelas && k.kelas.toLowerCase().includes(q));
+      const matchMapel = !f || k.mapel === f;
+      return matchSearch && matchMapel;
+    });
+    renderView();
+    renderStats();
+  }
+
+  // ==========================================================================
+  // RENDER VIEW (table atau card)
+  // ==========================================================================
+  function renderView() {
+    if (currentView === 'table') {
+      renderTable();
+      els.tableWrap.hidden = false;
+      els.cardWrap.hidden = true;
+    } else {
+      renderCards();
+      els.tableWrap.hidden = true;
+      els.cardWrap.hidden = false;
+    }
+  }
+
+  function renderTable() {
+    if (!filteredData.length) {
+      els.tableBody.innerHTML = '<tr class="empty-row"><td colspan="5">Tidak ada data yang cocok.</td></tr>';
+      return;
+    }
+    els.tableBody.innerHTML = filteredData.map(k => `
+      <tr>
+        <td class="no">${k.no || '-'}</td>
+        <td class="nama">${escapeHtml(k.nama || '')}</td>
+        <td class="mapel"><span>${escapeHtml(k.mapel || '-')}</span></td>
+        <td class="kelas">${escapeHtml(k.kelas || '-')}</td>
+        <td class="hari">${escapeHtml(k.hari || '-')}</td>
+      </tr>
+    `).join('');
+  }
+
+  function renderCards() {
+    if (!filteredData.length) {
+      els.cardsGrid.innerHTML = '<p style="color:var(--muted);text-align:center;padding:40px;">Tidak ada data.</p>';
+      return;
+    }
+    els.cardsGrid.innerHTML = filteredData.map(k => `
+      <div class="card">
+        <div class="card-header">PENGAWAS #${String(k.no || '-').padStart(2, '0')}</div>
+        <div class="card-body">
+          <div class="card-field">
+            <div class="card-field-label">Nama Pengawas</div>
+            <div class="card-field-value nama">${escapeHtml(k.nama || '')}</div>
+          </div>
+          <div class="card-field">
+            <div class="card-field-label">Mata Pelajaran</div>
+            <div class="card-field-value mapel">${escapeHtml(k.mapel || '')}</div>
+          </div>
+          <div class="card-field">
+            <div class="card-field-label">Kelas</div>
+            <div class="card-field-value kelas">${escapeHtml(k.kelas || '')}</div>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ==========================================================================
+  // STATS
+  // ==========================================================================
+  function renderStats() {
+    const total = allData.length;
+    const mapels = [...new Set(allData.map(k => k.mapel).filter(Boolean))];
+    const haris = [...new Set(allData.map(k => k.hari).filter(Boolean))];
+
+    els.badgeTotal.textContent = total + ' Korektor';
+    els.badgeMapel.textContent = mapels.length + ' Mapel';
+
+    els.statTotal.textContent = total;
+    els.statTotalSub.textContent = mapels.length + ' mata pelajaran';
+    els.statMapel.textContent = mapels.length;
+    els.statMapelSub.textContent = mapels.slice(0, 3).join(', ') + (mapels.length > 3 ? '...' : '');
+    els.statHari.textContent = haris.length;
+    els.statHariSub.textContent = haris[0] || '-';
+    els.statFiltered.textContent = filteredData.length;
+    els.statFilteredSub.textContent = total;
+
+    els.stats.hidden = false;
+  }
+
+  // ==========================================================================
+  // PRINT -kartu F4 landscape 4 per halaman
+  // ==========================================================================
+  function printCards() {
+    const data = filteredData.length ? filteredData : allData;
+    if (!data.length) {
+      alert('Tidak ada data untuk dicetak.');
+      return;
+    }
+
+    // Bagi data ke grup 4 per halaman
+    const pages = [];
+    for (let i = 0; i < data.length; i += 4) {
+      pages.push(data.slice(i, i + 4));
+    }
+
+    // Bangun HTML untuk print-area
+    els.printArea.innerHTML = pages.map(page => {
+      // isi 4 kartak, jika kurang dari 4 tambahkan placeholder kosong
+      const cards = [];
+      for (let i = 0; i < 4; i++) {
+        const k = page[i];
+        if (k) {
+          cards.push(`
+            <div class="print-card">
+              <div class="print-card-header">PENGAWAS #${String(k.no || '').padStart(2, '0')}</div>
+              <div class="print-card-body">
+                <div class="print-field">
+                  <div class="print-field-label">Nama Pengawas</div>
+                  <div class="print-field-value nama">${escapeHtml(k.nama || '')}</div>
+                </div>
+                <div class="print-field-row">
+                  <div class="print-field">
+                    <div class="print-field-label">Mata Pelajaran</div>
+                    <div class="print-field-value mapel">${escapeHtml(k.mapel || '')}</div>
+                  </div>
+                  <div class="print-field">
+                    <div class="print-field-label">Kelas</div>
+                    <div class="print-field-value kelas">${escapeHtml(k.kelas || '')}</div>
+                  </div>
+                </div>
+              </div>
+            </div>`);
+        } else {
+          cards.push('<div class="print-card"></div>');
+        }
+      }
+      return `
+        <div class="print-page">
+          ${cards.join('')}
+          <div class="cut-line-v"></div>
+          <div class="cut-line-h"></div>
+          <span class="cut-label top">POTONG</span>
+          <span class="cut-label bottom">POTONG</span>
+          <span class="cut-label left">POTONG</span>
+          <span class="cut-label right">POTONG</span>
+        </div>
+      `;
+    }).join('');
+
+    // Trigger print
+    window.print();
+  }
+
+  // ==========================================================================
+  // HELPERS
+  // ==========================================================================
+  function showLoading(b) { els.loading.hidden = !b; }
+  function hideError() { els.error.hidden = true; }
+  function showError(msg) {
+    els.errorMsg.innerHTML = msg;
+    els.error.hidden = false;
+  }
+  function escapeHtml(s) {
+    if (s == null) return '';
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  // ==========================================================================
+  // EVENT LISTENERS
+  // ==========================================================================
+  els.search.addEventListener('input', applyFilter);
+  els.filterMapel.addEventListener('change', applyFilter);
+  $('btn-refresh').addEventListener('click', loadData);
+  $('btn-print').addEventListener('click', printCards);
+
+  document.querySelectorAll('.btn-group .btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.btn-group .btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentView = btn.dataset.view;
+      renderView();
+    });
+  });
+
+  // Keyboard shortcut: Ctrl+P -> cetak kartu
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'p' && !e.shiftKey) {
+      // biarkan default print tapi pastikan print-area sudah diisi
+      printCards();
+    }
+  });
+
+  // ==========================================================================
+  // INIT
+  // ==========================================================================
+  document.addEventListener('DOMContentLoaded', loadData);
+</script>
+
+</body>
+</html>
