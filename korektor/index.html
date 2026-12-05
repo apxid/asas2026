@@ -307,6 +307,17 @@
   .card-field-value.nama { font-size: 16px; }
   .card-field-value.mapel { font-size: 14px; }
   .card-field-value.kelas { font-size: 16px; font-family: monospace; color: var(--primary-dark); }
+  .card-field-value.hari { font-size: 13px; color: var(--text); }
+  .card-field-row {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 10px;
+  }
+  .card-field.half {
+    border-bottom: 1px dotted #999;
+    padding-bottom: 8px;
+    margin-bottom: 0;
+  }
 
   /* ============ LOADING / ERROR ============ */
   .loading, .error-box {
@@ -438,9 +449,15 @@
       font-weight: bold;
       line-height: 1.2;
     }
-    .print-field-value.nama { font-size: 19pt; }
-    .print-field-value.mapel { font-size: 16pt; }
-    .print-field-value.kelas { font-size: 19pt; }
+    .print-field-value.nama { font-size: 18pt; }
+    .print-field-value.mapel { font-size: 15pt; }
+    .print-field-value.kelas { font-size: 18pt; }
+    .print-field-value.hari { font-size: 14pt; font-weight: 600; color: #333; }
+    .print-field-hari {
+      border-bottom: none;
+      padding-bottom: 0;
+      margin-top: 2px;
+    }
 
     .cut-line-v {
       position: absolute;
@@ -646,13 +663,13 @@
     { no:38, nama:'Luqman, S.Pd.',                       mapel:'Matematika',               kelas:'7GH',                  hari:'Jumat, 11 Des 2026' },
     { no:39, nama:'Jakiyatun Nafiah, S.Pd.',             mapel:'Matematika',               kelas:'7BCDEF',               hari:'Jumat, 11 Des 2026' },
     { no:40, nama:'Liya Mawadah, S.Pd.',                 mapel:'Matematika',               kelas:'7I, 8FGHI',            hari:'Jumat, 11 Des 2026' },
-    { no:41, nama:'Sutejo, S.Pd.',                       mapel:'IPS',                      kelas:'9ABCDEI',              hari:'Sabtu, 12 Des 2026' },
-    { no:42, nama:'Hemi Prasetyowati, S.E.',             mapel:'IPS',                      kelas:'7ABCDEFG',             hari:'Sabtu, 12 Des 2026' },
-    { no:43, nama:'Ifki Reziana, S.Pd.',                 mapel:'IPS',                      kelas:'8ABCD, 9FGH',          hari:'Sabtu, 12 Des 2026' },
-    { no:44, nama:"Muhamad Rizqi As'ari, S.Pd.",         mapel:'IPS',                      kelas:'7HI',                  hari:'Sabtu, 12 Des 2026' },
-    { no:45, nama:'Fitri Aji Nury Astuti, S.Pd., M.Pd.', mapel:'IPS',                      kelas:'8EFGHI',               hari:'Sabtu, 12 Des 2026' },
-    { no:46, nama:'Emi Herowati, S.Pd.',                 mapel:'Bahasa Jawa',              kelas:'7EFGHI, 9ABCDEFGHI',   hari:'Sabtu, 12 Des 2026' },
-    { no:47, nama:'Herdiana Melati Sukma, S.Pd.',        mapel:'Bahasa Jawa',              kelas:'7ABCD, 8ABCDEFGHI',    hari:'Sabtu, 12 Des 2026' }
+    { no:41, nama:'Sutejo, S.Pd.',                       mapel:'IPS',                      kelas:'9ABCDEI',              hari:'Sabtu, 5 Des 2026' },
+    { no:42, nama:'Hemi Prasetyowati, S.E.',             mapel:'IPS',                      kelas:'7ABCDEFG',             hari:'Sabtu, 5 Des 2026' },
+    { no:43, nama:'Ifki Reziana, S.Pd.',                 mapel:'IPS',                      kelas:'8ABCD, 9FGH',          hari:'Sabtu, 5 Des 2026' },
+    { no:44, nama:"Muhamad Rizqi As'ari, S.Pd.",         mapel:'IPS',                      kelas:'7HI',                  hari:'Sabtu, 5 Des 2026' },
+    { no:45, nama:'Fitri Aji Nury Astuti, S.Pd., M.Pd.', mapel:'IPS',                      kelas:'8EFGHI',               hari:'Sabtu, 5 Des 2026' },
+    { no:46, nama:'Emi Herowati, S.Pd.',                 mapel:'Bahasa Jawa',              kelas:'7EFGHI, 9ABCDEFGHI',   hari:'Sabtu, 5 Des 2026' },
+    { no:47, nama:'Herdiana Melati Sukma, S.Pd.',        mapel:'Bahasa Jawa',              kelas:'7ABCD, 8ABCDEFGHI',    hari:'Sabtu, 5 Des 2026' }
   ];
 
   // ==========================================================================
@@ -818,9 +835,15 @@
             <div class="card-field-label">Mata Pelajaran</div>
             <div class="card-field-value mapel">${escapeHtml(k.mapel || '')}</div>
           </div>
-          <div class="card-field">
-            <div class="card-field-label">Kelas</div>
-            <div class="card-field-value kelas">${escapeHtml(k.kelas || '')}</div>
+          <div class="card-field-row">
+            <div class="card-field half">
+              <div class="card-field-label">Kelas</div>
+              <div class="card-field-value kelas">${escapeHtml(k.kelas || '')}</div>
+            </div>
+            <div class="card-field half">
+              <div class="card-field-label">Hari, Tanggal</div>
+              <div class="card-field-value hari">${escapeHtml(k.hari || '-')}</div>
+            </div>
           </div>
         </div>
       </div>
@@ -890,6 +913,10 @@
                     <div class="print-field-label">Kelas</div>
                     <div class="print-field-value kelas">${escapeHtml(k.kelas || '')}</div>
                   </div>
+                </div>
+                <div class="print-field print-field-hari">
+                  <div class="print-field-label">Hari, Tanggal</div>
+                  <div class="print-field-value hari">${escapeHtml(k.hari || '-')}</div>
                 </div>
               </div>
             </div>`);
