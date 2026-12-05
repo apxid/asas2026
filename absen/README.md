@@ -8,14 +8,20 @@ Fokus Kelas & Data Tabel per Kelas**, dan **PDF Per Hari multi-sesi** dengan
 abu-netral).
 
 > Yang baru di v2.2:
+> - **Kontrol "Urutkan Berdasarkan"**: Ruang (R1–R27, **default**), Mata
+>   Pelajaran, atau Kelas (7a–9i). Berlaku di tabel dashboard, Fokus Kelas,
+>   dan semua mode Download PDF. Tiebreak dalam tiap grup SELALU ruang.
+> - **PDF Per Hari multi-sesi** sekarang urut tiap bagian per **Ruang**
+>   (sebelumnya per kelas), tetap berurutan sesuai jadwal (IPS → BAHASA JAWA).
+> - **Format PDF: HVS F4 Landscape (33 × 21 cm)** — lebih lebar dari A4,
+>   kolom Nama Peserta Tidak Hadir & Keterangan lebih lega. Berlaku untuk
+>   semua mode Download PDF (Sesi / Hari / Tingkat).
 > - **Filter tanggal "12 Mei 2026" disembunyikan** dari dropdown Tanggal dan
 >   dropdown Rekap Per Hari (tanggal dummy/salah input tidak bisa dipilih).
 > - **Menu Fokus Kelas**: menampilkan sesi yang keterangannya **bukan NIHIL**
 >   (ada catatan absensi). Klik kartu untuk download PDF sesi tersebut.
 > - **Menu Data Tabel per Kelas**: rekap absensi dikelompokkan per kelas
 >   (7A–7I, 8A–8I, 9A–9I) dengan ringkasan sesi per sub-kelas.
-> - **PDF Per Hari multi-sesi**: tiap mapel dijadikan bagian terpisah berurutan
->   sesuai jadwal. Contoh 5 Desember 2026 → bagian 1 IPS, bagian 2 BAHASA JAWA.
 > - Sintaks & semua fitur sudah divalidasi.
 
 > Yang baru di v2.1:

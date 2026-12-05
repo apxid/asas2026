@@ -520,6 +520,111 @@
     .panel-head h2 { font-size: 14px; font-weight: 800; color: var(--navy-900); }
     .panel-head .info { font-size: 11px; color: var(--muted); }
 
+    /* ============ FOKUS KELAS & PER-KELAS PANELS ============ */
+    .focus-kelas { border-left: 4px solid var(--red); margin-bottom: 14px; }
+    .per-kelas   { border-left: 4px solid var(--green-46); margin-bottom: 14px; }
+    .fk-grid {
+      display: grid; gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      padding: 14px;
+    }
+    .fk-card {
+      background: linear-gradient(135deg, #fff 0%, #fff7f5 100%);
+      border-radius: 12px; padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--red);
+      box-shadow: var(--shadow);
+      transition: transform .15s, box-shadow .15s;
+      cursor: pointer;
+    }
+    .fk-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .fk-card .fk-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 6px;
+    }
+    .fk-card .fk-kelas {
+      font-size: 15px; font-weight: 800; color: var(--navy-900);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .fk-card .fk-kelas .pill { font-size: 10px; }
+    .fk-card .fk-mapel { font-size: 12px; color: var(--gray-700); font-weight: 700; }
+    .fk-card .fk-meta {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+      font-size: 11px; margin-top: 8px;
+    }
+    .fk-card .fk-meta .lbl { color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .3px; font-weight: 700; }
+    .fk-card .fk-meta .val { font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+    .fk-card .fk-meta .val.tidak { color: var(--red); }
+    .fk-card .fk-note {
+      margin-top: 8px; padding: 7px 9px; border-radius: 7px;
+      background: var(--red-bg); font-size: 11px; color: var(--red);
+      font-weight: 600; line-height: 1.4;
+    }
+    .fk-card .fk-note .lbl {
+      display: block; font-size: 9px; text-transform: uppercase;
+      letter-spacing: .3px; font-weight: 800; margin-bottom: 2px; opacity: .8;
+    }
+    .fk-card .fk-names {
+      margin-top: 6px; padding: 7px 9px; border-radius: 7px;
+      background: var(--gray-50); font-size: 11px; color: var(--text);
+      line-height: 1.4; white-space: pre-line; border: 1px solid var(--border);
+    }
+
+    .pk-section { padding: 14px; border-bottom: 1px solid var(--border); }
+    .pk-section:last-child { border-bottom: none; }
+    .pk-section-head {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .pk-section-title {
+      font-size: 14px; font-weight: 800; color: var(--navy-900);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .pk-section-title .pk-badge {
+      background: linear-gradient(135deg, var(--navy-700), var(--navy-500));
+      color: #fff; padding: 3px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 700;
+    }
+    .pk-section-title.pk-7 .pk-badge { background: linear-gradient(135deg, #19376d, #576cbc); }
+    .pk-section-title.pk-8 .pk-badge { background: linear-gradient(135deg, #d97706, var(--yellow)); color: var(--navy-900); }
+    .pk-section-title.pk-9 .pk-badge { background: linear-gradient(135deg, #2bb24c, var(--green-46)); }
+    .pk-section-sub { font-size: 11px; color: var(--muted); }
+    .pk-kelas-list {
+      display: grid; gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    }
+    .pk-kelas-card {
+      background: var(--gray-50); border-radius: 10px;
+      padding: 10px 12px; border: 1px solid var(--border);
+      border-left: 3px solid var(--navy-500);
+    }
+    .pk-kelas-card.empty { border-left-color: var(--gray-300); opacity: .7; }
+    .pk-kelas-card .pk-kc-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 6px; gap: 6px;
+    }
+    .pk-kelas-card .pk-kc-name {
+      font-size: 13px; font-weight: 800; color: var(--navy-900);
+      text-transform: uppercase;
+    }
+    .pk-kelas-card .pk-kc-count {
+      font-size: 10px; color: var(--muted); font-weight: 700;
+    }
+    .pk-kelas-card .pk-kc-sesi {
+      font-size: 11px; color: var(--gray-700); line-height: 1.5;
+    }
+    .pk-kelas-card .pk-kc-sesi .row {
+      display: flex; justify-content: space-between; gap: 6px;
+      padding: 3px 0; border-bottom: 1px dashed var(--border);
+    }
+    .pk-kelas-card .pk-kc-sesi .row:last-child { border-bottom: none; }
+    .pk-kelas-card .pk-kc-sesi .row .m { font-weight: 700; color: var(--navy-700); }
+    .pk-kelas-card .pk-kc-sesi .row .n { color: var(--text); font-variant-numeric: tabular-nums; }
+    .pk-kelas-card .pk-kc-sesi .row .n.t { color: var(--red); font-weight: 700; }
+    .pk-kelas-card .pk-kc-empty {
+      font-size: 11px; color: var(--muted); font-style: italic;
+    }
+
     .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table {
       width: 100%; border-collapse: collapse; min-width: 1180px;
@@ -879,6 +984,15 @@
             <button type="button" data-mode="detail">Per Sesi Detail</button>
           </div>
         </div>
+
+        <div class="field">
+          <label>Urutkan Berdasarkan</label>
+          <div class="mode-toggle" id="sortToggle">
+            <button type="button" data-sort="ruang" class="active">Ruang (R1–R27)</button>
+            <button type="button" data-sort="mapel">Mata Pelajaran</button>
+            <button type="button" data-sort="kelas">Kelas (7a–9i)</button>
+          </div>
+        </div>
       </div>
 
       <div class="tingkat-pills" id="tingkatPills">
@@ -955,7 +1069,7 @@
     <div class="rekap">
       <div class="rekap-head">
         <h2><span class="ico">PDF</span>Rekap Absensi &amp; Unduh PDF</h2>
-        <span class="info">Diurutkan otomatis per kelas (7a–9i). Pilih mode lalu klik Download PDF.</span>
+        <span class="info">Diurutkan otomatis per Ruang (R1–R27). Pilih mode lalu klik Download PDF. Format: F4 Landscape (33×21 cm).</span>
       </div>
       <div class="rekap-body">
         <div class="rekap-mode" id="rekapMode">
@@ -1008,6 +1122,28 @@
       </div>
     </div>
 
+    <!-- ============== FOKUS KELAS (keterangan != NIHIL) ============== -->
+    <div class="panel focus-kelas" id="focusKelasPanel">
+      <div class="panel-head">
+        <h2>&#128269; Fokus Kelas — Sesi dengan Keterangan Bukan NIHIL</h2>
+        <span class="info" id="focusKelasInfo">Memuat…</span>
+      </div>
+      <div id="focusKelasBody">
+        <div class="state"><div class="spin"></div>Memuat data…</div>
+      </div>
+    </div>
+
+    <!-- ============== DATA TABEL PER KELAS (7A-7I, 8A-8I, 9A-9I) ============== -->
+    <div class="panel per-kelas" id="perKelasPanel">
+      <div class="panel-head">
+        <h2>&#128203; Data Tabel per Kelas (7A–7I, 8A–8I, 9A–9I)</h2>
+        <span class="info">Rekap absensi otomatis diurutkan per kelas.</span>
+      </div>
+      <div id="perKelasBody">
+        <div class="state"><div class="spin"></div>Memuat data…</div>
+      </div>
+    </div>
+
     <!-- ============== DATA PANEL ============== -->
     <div class="panel">
       <div class="panel-head">
@@ -1050,8 +1186,9 @@
     </div>
 
     <div class="footnote">
-      Rekap absensi <b>diurutkan berdasarkan nama kelas</b> (7a–7i, 8a–8i, 9a–9i).
-      Sumber: spreadsheet panitia. Aplikasi bersifat
+      Rekap absensi <b>diurutkan berdasarkan Ruang (R1–R27)</b> secara default;
+      bisa diubah ke Mata Pelajaran atau Kelas (7a–7i) lewat kontrol
+      <b>Urutkan Berdasarkan</b>. Sumber: spreadsheet panitia. Aplikasi bersifat
       <strong>read-only</strong>.
       <span class="ro">READ-ONLY</span>
     </div>
@@ -1109,6 +1246,7 @@
     var elRefresh   = document.getElementById('btnRefresh');
     var elCacheStatus = document.getElementById('cacheStatus');
     var elModeToggle  = document.getElementById('modeToggle');
+    var elSortToggle  = document.getElementById('sortToggle');
     var elTingkatPills = document.getElementById('tingkatPills');
     var elBreakdown   = document.getElementById('breakdownGrid');
     var elAutoRefresh = document.getElementById('autoRefreshChk');
@@ -1428,6 +1566,147 @@
       renderTable(rows);
       renderCards(rows);
       elRowCount.textContent = rows.length + ' baris';
+      renderFocusKelas(masterRows);
+      renderPerKelas(masterRows);
+    }
+
+    // ====== Fokus Kelas: kelas dengan keterangan BUKAN "NIHIL" ======
+    function isNihil(s) {
+      if (!s) return true;
+      var v = String(s).trim().toUpperCase();
+      return v === '' || v === 'NIHIL' || v === '-' || v === '—';
+    }
+    function renderFocusKelas(rows) {
+      var body = document.getElementById('focusKelasBody');
+      var info = document.getElementById('focusKelasInfo');
+      if (!body) return;
+      // Ambil baris yang keterangannya bukan NIHIL (ada catatan absensi)
+      var focused = rows.filter(function (r) { return !isNihil(r.keterangan); });
+      // Urut sesuai pilihan pengguna (default: Ruang R1-R27)
+      focused = sortRowsBy(focused);
+      info.textContent = focused.length + ' sesi bermasalah / ada catatan';
+      if (focused.length === 0) {
+        body.innerHTML = '<div class="state empty" style="padding:30px">' +
+          '<div class="icon">&#9989;</div><strong>Sempurna!</strong><br>' +
+          'Semua sesi memiliki keterangan NIHIL (tidak ada catatan absensi khusus).</div>';
+        return;
+      }
+      var html = '<div class="fk-grid">';
+      for (var i = 0; i < focused.length; i++) {
+        var r = focused[i];
+        var t = kelasTingkat(r.kelas);
+        html += '<div class="fk-card" data-row="' + i + '">' +
+          '<div class="fk-head">' +
+            '<span class="fk-kelas">' + pill('kelas', r.kelas || '-') +
+              (t ? ' ' + pill('tingkat', 'K' + t) : '') + '</span>' +
+            '<span class="fk-mapel">' + esc(r.mapel || '-') + '</span>' +
+          '</div>' +
+          '<div class="small-muted">' + esc(r.hariTanggal || '-') + ' · ' +
+            esc(String(r.ruang || '-').toUpperCase()) + ' · ' + esc(r.pengawas || '-') + '</div>' +
+          '<div class="fk-meta">' +
+            '<div><span class="lbl">Sehar.</span><span class="val">' + num(r.pesertaSeharusnya) + '</span></div>' +
+            '<div><span class="lbl">Hadir</span><span class="val">' + num(r.pesertaHadir) + '</span></div>' +
+            '<div><span class="lbl">Tdk Hadir</span><span class="val tidak">' + num(r.pesertaTidakHadir) + '</span></div>' +
+          '</div>' +
+          (r.namaTidakHadir && !isNihil(r.namaTidakHadir) ?
+            '<div class="fk-names"><b>Tidak Hadir:</b> ' + esc(r.namaTidakHadir) + '</div>' : '') +
+          '<div class="fk-note"><span class="lbl">Keterangan</span>' + esc(r.keterangan || '-') + '</div>' +
+        '</div>';
+      }
+      html += '</div>';
+      body.innerHTML = html;
+      // Klik kartu → download PDF per baris (indeks pada array focused terurut)
+      body.querySelectorAll('.fk-card').forEach(function (card) {
+        card.addEventListener('click', function () {
+          var idx = parseInt(card.getAttribute('data-row'), 10);
+          if (!isNaN(idx) && focused[idx]) downloadPdfPerRowObj(focused[idx]);
+        });
+      });
+    }
+
+    // ====== Data Tabel per Kelas (7A-7I, 8A-8I, 9A-9I) ======
+    function renderPerKelas(rows) {
+      var body = document.getElementById('perKelasBody');
+      if (!body) return;
+      var tingkatList = ['7', '8', '9'];
+      var html = '';
+      tingkatList.forEach(function (t) {
+        var sufix = ['a','b','c','d','e','f','g','h','i'];
+        var kelasLabels = sufix.map(function (s) { return t + s; });
+        // Filter baris untuk tingkat ini (kelas multi-nilai tetap kehitung)
+        var tRows = rows.filter(function (r) { return kelasTingkat(r.kelas) === t; });
+        var s = computeSummary(tRows);
+        html += '<div class="pk-section">' +
+          '<div class="pk-section-head">' +
+            '<span class="pk-section-title pk-' + t + '">Kelas ' + t +
+              ' (A–I) <span class="pk-badge">' + tRows.length + ' sesi</span></span>' +
+            '<span class="pk-section-sub">' + num(s.pesertaSeharusnya) + ' seharusnya · ' +
+              num(s.pesertaHadir) + ' hadir · ' + num(s.pesertaTidakHadir) + ' tidak hadir · ' +
+              s.persentaseHadir + '% kehadiran</span>' +
+          '</div>' +
+          '<div class="pk-kelas-list">';
+        kelasLabels.forEach(function (kl) {
+          var up = kl.toUpperCase();
+          // Ambil baris yang kelasnya mengandung sub-kelas ini
+          var kRows = tRows.filter(function (r) {
+            return _kelasContainsClient_(r.kelas, up);
+          });
+          if (kRows.length === 0) {
+            html += '<div class="pk-kelas-card empty">' +
+              '<div class="pk-kc-head"><span class="pk-kc-name">' + up + '</span>' +
+                '<span class="pk-kc-count">0 sesi</span></div>' +
+              '<div class="pk-kc-empty">Belum ada data.</div></div>';
+            return;
+          }
+          // Ringkas per sesi (mapel + ruang + hadir/tidak)
+          html += '<div class="pk-kelas-card">' +
+            '<div class="pk-kc-head"><span class="pk-kc-name">' + up + '</span>' +
+              '<span class="pk-kc-count">' + kRows.length + ' sesi</span></div>' +
+            '<div class="pk-kc-sesi">';
+          kRows.forEach(function (r) {
+            html += '<div class="row">' +
+              '<span class="m">' + esc(r.mapel || '-') + ' · ' + esc(String(r.ruang || '-').toUpperCase()) + '</span>' +
+              '<span class="n">' + num(r.pesertaHadir) + '/' + num(r.pesertaSeharusnya) +
+                ' · <span class="t">' + num(r.pesertaTidakHadir) + ' tdk</span></span>' +
+            '</div>';
+          });
+          html += '</div></div>';
+        });
+        html += '</div></div>';
+      });
+      body.innerHTML = html;
+    }
+
+    /** Cek apakah kolom KELAS mengandung sub-kelas target (mis. "9A, 7A" → true utk 7A). */
+    function _kelasContainsClient_(kelas, target) {
+      if (!kelas) return false;
+      var s = String(kelas).toUpperCase();
+      var tgt = String(target).toUpperCase();
+      if (s.indexOf(tgt) !== -1) return true;
+      // Pisahkan multi-kelas
+      var parts = s.split(/[\,;|]|&|DAN/i);
+      for (var i = 0; i < parts.length; i++) {
+        var m = parts[i].trim().match(/(\d)\s*([A-I])\b/);
+        if (m && (m[1] + m[2]) === tgt) return true;
+      }
+      return false;
+    }
+
+    /** Download PDF untuk satu baris objek (dipakai Fokus Kelas). */
+    function downloadPdfPerRowObj(r) {
+      if (!r) { showModal({ kind: 'error', title: 'Data Tidak Ditemukan', text: 'Baris yang dipilih tidak ditemukan.' }); return; }
+      var title = 'Rekap Sesi: ' + (r.mapel || '-');
+      var sub = 'Kelas: ' + (r.kelas || '-') +
+                '  |  Ruang: ' + (r.ruang || '-') +
+                '  |  Hari: ' + (r.hariTanggal || '-') +
+                '  |  Pengawas: ' + (r.pengawas || '-');
+      var fn = 'rekap_' + sanitizeName(r.kelas) + '_' + sanitizeName(r.ruang) + '_' + sanitizeName(r.mapel) + '.pdf';
+      try {
+        generatePdf([r], title, sub, fn);
+        alertSuccess('PDF Berhasil Dibuat', 'File: ' + fn);
+      } catch (e) {
+        alertError('Gagal Membuat PDF', e.message);
+      }
     }
 
     function renderSummary(s) {
@@ -1442,6 +1721,47 @@
     }
 
     // ====== Filter & display ======
+    /** Sort aktif: 'ruang' (default) | 'mapel' | 'kelas'. */
+    function currentSort() {
+      var btn = elSortToggle.querySelector('button.active');
+      return btn ? (btn.getAttribute('data-sort') || 'ruang') : 'ruang';
+    }
+
+    /**
+     * Sortir baris sesuai pilihan pengguna.
+     * - 'ruang'  : R1 → R27 (tiebreak: kelas). INI DEFAULT.
+     * - 'mapel'  : urut abjad mapel (tiebreak: ruang). Buat rekap per mapel.
+     * - 'kelas'  : 7a..9i (tiebreak: ruang).
+     * Catatan: dalam tiap grup, urutan kedua SELALU ruang (R1..R27).
+     */
+    function sortRowsBy(rows) {
+      var mode = currentSort();
+      var arr = rows.slice();
+      if (mode === 'mapel') {
+        arr.sort(function (a, b) {
+          var ma = String(a.mapel || '').toUpperCase();
+          var mb = String(b.mapel || '').toUpperCase();
+          if (ma !== mb) return ma < mb ? -1 : 1;
+          return extractRuangNum(a.ruang) - extractRuangNum(b.ruang);
+        });
+      } else if (mode === 'kelas') {
+        arr.sort(function (a, b) {
+          var ka = kelasSortKey(a.kelas), kb = kelasSortKey(b.kelas);
+          if (ka !== kb) return ka < kb ? -1 : 1;
+          return extractRuangNum(a.ruang) - extractRuangNum(b.ruang);
+        });
+      } else {
+        // 'ruang' — default: R1..R27, tiebreak kelas
+        arr.sort(function (a, b) {
+          var ra = extractRuangNum(a.ruang), rb = extractRuangNum(b.ruang);
+          if (ra !== rb) return ra - rb;
+          var ka = kelasSortKey(a.kelas), kb = kelasSortKey(b.kelas);
+          return ka < kb ? -1 : (ka > kb ? 1 : 0);
+        });
+      }
+      return arr;
+    }
+
     function applyDisplayFilter() {
       var q = (elSearch.value || '').trim().toLowerCase();
       var out = masterRows;
@@ -1455,12 +1775,8 @@
           return hay.indexOf(q) !== -1;
         });
       }
-      // Sort client-side by kelas (7a..9i) → ruang, untuk konsistensi rekap absensi
-      out = out.slice().sort(function (a, b) {
-        var ka = kelasSortKey(a.kelas), kb = kelasSortKey(b.kelas);
-        if (ka !== kb) return ka < kb ? -1 : 1;
-        return extractRuangNum(a.ruang) - extractRuangNum(b.ruang);
-      });
+      // Sort sesuai pilihan pengguna (default: Ruang R1-R27)
+      out = sortRowsBy(out);
       displayRows = out;
       renderRows(displayRows);
       renderSummary(computeSummary(displayRows));
@@ -1487,7 +1803,8 @@
       var k = elTingkat.value && elTingkat.value !== 'ALL' ? ('Kelas ' + elTingkat.value) : 'Semua Tingkat';
       var s = elKelas.value && elKelas.value !== 'ALL' ? elKelas.value : '';
       var mode = currentMode() === 'total' ? 'Total Ruang' : 'Per Sesi';
-      var title = mode + ' — ' + t + ' — ' + k + (s ? ' (' + s + ')' : '');
+      var sortLbl = { ruang: 'R1–R27', mapel: 'Mapel', kelas: '7a–9i' }[currentSort()] || 'R1–R27';
+      var title = mode + ' — ' + t + ' — ' + k + (s ? ' (' + s + ')' : '') + ' — Urut: ' + sortLbl;
       elPanel.textContent = title;
     }
 
@@ -1497,18 +1814,24 @@
     }
 
     // ====== Populate dropdowns ======
+    // Tanggal yang disembunyikan dari semua dropdown (dummy / salah input).
+    var EXCLUDED_DATES_CLIENT = ['2026-05-12'];
+
     function populateTanggalDropdown(list) {
+      var filtered = (list || []).filter(function (d) {
+        return EXCLUDED_DATES_CLIENT.indexOf(d) === -1;
+      });
       var html = '<option value="ALL">— Semua Tanggal —</option>';
-      for (var i = 0; i < list.length; i++) {
-        html += '<option value="' + esc(list[i]) + '">' + esc(formatTanggal(list[i])) + '</option>';
+      for (var i = 0; i < filtered.length; i++) {
+        html += '<option value="' + esc(filtered[i]) + '">' + esc(formatTanggal(filtered[i])) + '</option>';
       }
       elTanggal.innerHTML = html;
       elTanggal.disabled = false;
-      if (list.length > 0) {
+      if (filtered.length > 0) {
         // Default: tanggal hari ini bila ada di daftar, kalau tidak ambil terbaru
         var today = serverToday;
-        var useToday = today && list.indexOf(today) !== -1;
-        elTanggal.value = useToday ? today : list[list.length - 1];
+        var useToday = today && filtered.indexOf(today) !== -1;
+        elTanggal.value = useToday ? today : filtered[filtered.length - 1];
       }
     }
 
@@ -1567,12 +1890,15 @@
       elRekapKelasSesi.disabled = false;
 
       var h3 = '';
-      if (uniqueDates.length === 0) h3 = '<option value="">— Tidak ada data —</option>';
-      else for (var n = 0; n < uniqueDates.length; n++) h3 += '<option value="' + esc(uniqueDates[n]) + '">' + esc(formatTanggal(uniqueDates[n])) + '</option>';
+      var rekapDates = uniqueDates.filter(function (d) {
+        return EXCLUDED_DATES_CLIENT.indexOf(d) === -1;
+      });
+      if (rekapDates.length === 0) h3 = '<option value="">— Tidak ada data —</option>';
+      else for (var n = 0; n < rekapDates.length; n++) h3 += '<option value="' + esc(rekapDates[n]) + '">' + esc(formatTanggal(rekapDates[n])) + '</option>';
       elRekapHari.innerHTML = h3;
-      elRekapHari.disabled = uniqueDates.length === 0;
+      elRekapHari.disabled = rekapDates.length === 0;
 
-      elBtnPdf.disabled = !(mapelList.length || uniqueDates.length);
+      elBtnPdf.disabled = !(mapelList.length || rekapDates.length);
     }
 
     // ====== Cache status display ======
@@ -1587,6 +1913,22 @@
     }
 
     // ====== PDF generation (jsPDF) ======
+    // Ukuran kertas HVS F4 landscape: 330 mm (lebar) × 210 mm (tinggi).
+    // F4 portrait = 210×330; dengan orientation 'landscape' → 330×210.
+    var PDF_FORMAT = [210, 330];   // [portraitWidth, portraitHeight] mm
+    function _newF4Doc_() {
+      var jsPDF = window.jspdf.jsPDF;
+      var doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: PDF_FORMAT });
+      return {
+        doc: doc,
+        PW: doc.internal.pageSize.getWidth(),   // 330
+        PH: doc.internal.pageSize.getHeight()  // 210
+      };
+    }
+    function _pdfSortLabel_() {
+      return { ruang: 'R1-R27', mapel: 'Mapel', kelas: '7a-9i' }[currentSort()] || 'R1-R27';
+    }
+
     function ensureJsPDF() {
       if (typeof window.jspdf === 'undefined' || !window.jspdf.jsPDF) {
         throw new Error('Pustaka PDF belum siap. Muat ulang halaman lalu coba lagi.');
@@ -1599,15 +1941,14 @@
         showModal({ kind: 'warning', title: 'Data Kosong', text: 'Tidak ada data untuk direkap pada pilihan ini.' });
         return;
       }
-      var jsPDF = window.jspdf.jsPDF;
-      var doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+      var P = _newF4Doc_(), doc = P.doc, PW = P.PW, PH = P.PH;
 
-      // Header biru dongker
+      // Header biru dongker ( selebar halaman )
       doc.setFillColor(11, 36, 71);
-      doc.rect(0, 0, 297, 24, 'F');
+      doc.rect(0, 0, PW, 24, 'F');
       // Aksen kuning
       doc.setFillColor(245, 197, 24);
-      doc.rect(0, 24, 297, 1.5, 'F');
+      doc.rect(0, 24, PW, 1.5, 'F');
       doc.setTextColor(255, 255, 255);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(14);
@@ -1660,18 +2001,19 @@
         styles: { fontSize: 8, cellPadding: 2, overflow: 'linebreak' },
         headStyles: { fillColor: [25, 55, 109], textColor: 255, fontSize: 8 },
         alternateRowStyles: { fillColor: [245, 247, 250] },
+        // Total lebar kolom = 302 mm (pas margin 14+14 pada F4 landscape 330 mm)
         columnStyles: {
-          0: { cellWidth: 16 },
-          1: { cellWidth: 16 },
-          2: { cellWidth: 28 },
-          3: { cellWidth: 28 },
-          4: { cellWidth: 30 },
-          5: { cellWidth: 11 },
-          6: { cellWidth: 11 },
-          7: { cellWidth: 9 },
-          8: { cellWidth: 50 },
-          9: { cellWidth: 22 },
-          10: { cellWidth: 26 }
+          0: { cellWidth: 18 },
+          1: { cellWidth: 18 },
+          2: { cellWidth: 32 },
+          3: { cellWidth: 34 },
+          4: { cellWidth: 34 },
+          5: { cellWidth: 12 },
+          6: { cellWidth: 12 },
+          7: { cellWidth: 10 },
+          8: { cellWidth: 70 },
+          9: { cellWidth: 26 },
+          10: { cellWidth: 36 }
         },
         margin: { left: 14, right: 14 }
       });
@@ -1682,8 +2024,8 @@
         doc.setPage(p);
         doc.setFontSize(7);
         doc.setTextColor(150);
-        doc.text('Diunduh: ' + ts + '  |  Urut per Kelas (7a-9i)  |  Read-only', 14, 203);
-        doc.text('Halaman ' + p + '/' + pageCount, 283, 203, { align: 'right' });
+        doc.text('Diunduh: ' + ts + '  |  Urut: ' + _pdfSortLabel_() + '  |  F4 Landscape  |  Read-only', 14, PH - 7);
+        doc.text('Halaman ' + p + '/' + pageCount, PW - 14, PH - 7, { align: 'right' });
       }
 
       doc.save(fileName);
@@ -1691,6 +2033,181 @@
 
     function sanitizeName(s) {
       return String(s || '').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 40);
+    }
+
+    /**
+     * PDF multi-bagian: tiap mapel (sesuai urutan jadwal) menjadi satu bagian
+     * dengan header + tabel sendiri, dalam satu file PDF.
+     * Cocok untuk "Download PDF berdasarkan tanggal": mis. hari 5 Desember 2026
+     * → bagian 1 = IPS, bagian 2 = BAHASA JAWA, dst.
+     */
+    function generatePdfMultiSection(allRows, tanggal, mapelOrder, title, subtitle, fileName) {
+      ensureJsPDF();
+      if (!allRows || allRows.length === 0) {
+        showModal({ kind: 'warning', title: 'Data Kosong', text: 'Tidak ada data untuk direkap pada pilihan ini.' });
+        return;
+      }
+      var jsPDF = window.jspdf.jsPDF;
+      var P = _newF4Doc_(), doc = P.doc, PW = P.PW, PH = P.PH;
+      var ts = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
+
+      // Header halaman pertama (cover info)
+      doc.setFillColor(11, 36, 71);
+      doc.rect(0, 0, PW, 24, 'F');
+      doc.setFillColor(245, 197, 24);
+      doc.rect(0, 24, PW, 1.5, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
+      doc.text(title, 14, 13);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+      doc.text(subtitle, 14, 20);
+
+      // Ringkasan seluruh hari
+      var sumAll = computeSummary(allRows);
+      doc.setTextColor(11, 36, 71);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
+      doc.text('Ringkasan Hari Ini', 14, 34);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+      doc.setTextColor(80);
+      var sumLines = [
+        'Total Sesi        : ' + sumAll.jumlahSesi,
+        'Jumlah Ruang      : ' + sumAll.jumlahRuang,
+        'Peserta Seharusnya: ' + sumAll.pesertaSeharusnya,
+        'Peserta Hadir     : ' + sumAll.pesertaHadir,
+        'Peserta Tidak Hadir: ' + sumAll.pesertaTidakHadir,
+        'Tingkat Kehadiran : ' + sumAll.persentaseHadir + '%',
+        'Urutan Sesi (jadwal): ' + mapelOrder.join('  →  ')
+      ];
+      var y = 40;
+      for (var i = 0; i < sumLines.length; i++) { doc.text(sumLines[i], 14, y); y += 5; }
+
+      var isFirstSection = true;
+      var sectionIdx = 0;
+      // Lebar kolom (total 302 mm = 330 - margin 14*2) — F4 landscape
+      var colW = {
+        0: { cellWidth: 18 }, 1: { cellWidth: 18 }, 2: { cellWidth: 36 },
+        3: { cellWidth: 36 }, 4: { cellWidth: 12 }, 5: { cellWidth: 12 },
+        6: { cellWidth: 10 }, 7: { cellWidth: 80 }, 8: { cellWidth: 26 },
+        9: { cellWidth: 54 }
+      };
+
+      // Untuk tiap mapel di jadwal, cetak bagian tersendiri
+      mapelOrder.forEach(function (mapel) {
+        var rows = allRows.filter(function (r) {
+          return String(r.mapel || '').trim().toUpperCase() === mapel;
+        });
+        if (rows.length === 0) {
+          // Tetap buat halaman "kosong" supaya urutannya jelas
+          if (!isFirstSection) doc.addPage();
+          isFirstSection = false;
+          sectionIdx++;
+          _drawSectionHeader_(doc, PW, tanggal, mapel, sectionIdx, mapelOrder.length, 0, '(tidak ada data)');
+          doc.setTextColor(150); doc.setFontSize(10);
+          doc.text('Belum ada data kehadiran untuk sesi ini.', 14, 50);
+          return;
+        }
+        if (!isFirstSection) doc.addPage();
+        isFirstSection = false;
+        sectionIdx++;
+
+        var s = computeSummary(rows);
+        _drawSectionHeader_(doc, PW, tanggal, mapel, sectionIdx, mapelOrder.length, rows.length, s.persentaseHadir + '% hadir');
+
+        // Ringkasan singkat mapel
+        doc.setTextColor(11, 36, 71);
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
+        doc.text('Ringkasan ' + mapel, 14, 40);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+        doc.setTextColor(80);
+        var ml = [
+          'Sesi / Ruang : ' + s.jumlahRuang,
+          'Seharusnya   : ' + s.pesertaSeharusnya,
+          'Hadir        : ' + s.pesertaHadir,
+          'Tidak Hadir  : ' + s.pesertaTidakHadir,
+          'Kehadiran    : ' + s.persentaseHadir + '%'
+        ];
+        var yy = 46;
+        for (var k = 0; k < ml.length; k++) { doc.text(ml[k], 14, yy); yy += 5; }
+
+        doc.autoTable({
+          startY: 76,
+          head: [['Kelas', 'Ruang', 'Mata Pelajaran', 'Pengawas',
+                  'Sehar.', 'Hadir', 'Tdk', 'Nama Peserta Tidak Hadir', 'Nomer', 'Keterangan']],
+          body: rows.map(function (r) {
+            return [
+              r.kelas || '-', r.ruang || '-', r.mapel || '-', r.pengawas || '-',
+              r.pesertaSeharusnya || 0, r.pesertaHadir || 0, r.pesertaTidakHadir || 0,
+              r.namaTidakHadir || '-', r.nomerTidakHadir || '-', r.keterangan || '-'
+            ];
+          }),
+          styles: { fontSize: 8, cellPadding: 2, overflow: 'linebreak' },
+          headStyles: { fillColor: [25, 55, 109], textColor: 255, fontSize: 8 },
+          alternateRowStyles: { fillColor: [245, 247, 250] },
+          columnStyles: colW,
+          margin: { left: 14, right: 14 }
+        });
+      });
+
+      // Mapel yang ada di data tetapi TIDAK ada di jadwal → bagian "Lainnya"
+      var extras = allRows.filter(function (r) {
+        return mapelOrder.indexOf(String(r.mapel || '').trim().toUpperCase()) === -1;
+      });
+      if (extras.length > 0) {
+        if (!isFirstSection) doc.addPage();
+        isFirstSection = false;
+        sectionIdx++;
+        var extrasMapel = extras.reduce(function (acc, r) {
+          var m = String(r.mapel || '').toUpperCase();
+          if (acc.indexOf(m) === -1) acc.push(m);
+          return acc;
+        }, []);
+        _drawSectionHeader_(doc, PW, tanggal, 'Lainnya (' + extrasMapel.join(', ') + ')',
+                            sectionIdx, mapelOrder.length, extras.length, '');
+        var s2 = computeSummary(extras);
+        doc.autoTable({
+          startY: 40,
+          head: [['Kelas', 'Ruang', 'Mata Pelajaran', 'Pengawas',
+                  'Sehar.', 'Hadir', 'Tdk', 'Nama Peserta Tidak Hadir', 'Nomer', 'Keterangan']],
+          body: extras.map(function (r) {
+            return [
+              r.kelas || '-', r.ruang || '-', r.mapel || '-', r.pengawas || '-',
+              r.pesertaSeharusnya || 0, r.pesertaHadir || 0, r.pesertaTidakHadir || 0,
+              r.namaTidakHadir || '-', r.nomerTidakHadir || '-', r.keterangan || '-'
+            ];
+          }),
+          styles: { fontSize: 8, cellPadding: 2, overflow: 'linebreak' },
+          headStyles: { fillColor: [107, 114, 128], textColor: 255, fontSize: 8 },
+          alternateRowStyles: { fillColor: [245, 247, 250] },
+          columnStyles: colW,
+          margin: { left: 14, right: 14 }
+        });
+      }
+
+      // Footer tiap halaman
+      var pageCount = doc.internal.getNumberOfPages();
+      for (var p = 1; p <= pageCount; p++) {
+        doc.setPage(p);
+        doc.setFontSize(7); doc.setTextColor(150);
+        doc.text('Diunduh: ' + ts + '  |  Urut sesuai jadwal + per Ruang (R1-R27)  |  F4 Landscape  |  Read-only', 14, PH - 7);
+        doc.text('Halaman ' + p + '/' + pageCount, PW - 14, PH - 7, { align: 'right' });
+      }
+
+      doc.save(fileName);
+    }
+
+    /** Header bagian per mapel (dipakai generatePdfMultiSection). */
+    function _drawSectionHeader_(doc, PW, tanggal, mapel, idx, total, rowCount, note) {
+      // Strip biru dongker + aksen kuning (selebar halaman F4)
+      doc.setFillColor(11, 36, 71);
+      doc.rect(0, 0, PW, 22, 'F');
+      doc.setFillColor(245, 197, 24);
+      doc.rect(0, 22, PW, 1.5, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
+      doc.text('Sesi #' + idx + ': ' + mapel, 14, 12);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+      doc.text(formatTanggal(tanggal) + '  ·  Bagian ' + idx + ' dari ' + total +
+               (note ? '  ·  ' + note : ''), 14, 19);
     }
 
     function downloadPdfPerSesi() {
@@ -1703,16 +2220,13 @@
             String(r.kelas || '').trim().toUpperCase().indexOf(kelas.toUpperCase()) === -1) return false;
         return true;
       });
-      // urut by kelas (7a..9i)
-      rows.sort(function (a, b) {
-        var ka = kelasSortKey(a.kelas), kb = kelasSortKey(b.kelas);
-        if (ka !== kb) return ka < kb ? -1 : 1;
-        return extractRuangNum(a.ruang) - extractRuangNum(b.ruang);
-      });
+      // Urut sesuai pilihan pengguna (default: Ruang R1-R27)
+      rows = sortRowsBy(rows);
+      var sortLbl = { ruang: 'R1-R27', mapel: 'Mapel', kelas: '7a-9i' }[currentSort()] || 'R1-R27';
       var title = 'Rekap Sesi: ' + mapel;
       var sub = 'Mata Pelajaran: ' + mapel +
                 (kelas && kelas !== 'ALL' ? '  |  Kelas: ' + kelas : '  |  Semua Kelas') +
-                '  |  Urut per Kelas (7a-9i)';
+                '  |  Urut: ' + sortLbl;
       var fn = 'rekap_sesi_' + sanitizeName(mapel) +
                (kelas && kelas !== 'ALL' ? '_' + sanitizeName(kelas) : '') + '.pdf';
       try {
@@ -1723,23 +2237,72 @@
       }
     }
 
+    /**
+     * Urutan mapel pada satu tanggal sesuai JADWAL_UJIAN (urutan sesi).
+     * Mengembalikan array nama mapel (uppercase) untuk tanggal tsb.
+     * Contoh untuk '2026-12-05' → ['IPS', 'BAHASA JAWA'].
+     */
+    function mapelScheduleOrder(tanggal) {
+      if (!scheduleData || !scheduleData.schedule) return [];
+      for (var i = 0; i < scheduleData.schedule.length; i++) {
+        if (scheduleData.schedule[i].tanggal === tanggal) {
+          return scheduleData.schedule[i].sesi.map(function (s) {
+            return String(s.mapel || '').toUpperCase();
+          });
+        }
+      }
+      return [];
+    }
+
+    /**
+     * Sortir baris: sesuai urutan sesi mapel di jadwal (untuk tanggal tsb),
+     * lalu by RUANG (R1..R27). Mapel yang tidak ada di jadwal ditaruh
+     * setelah mapel terjadwal, urut alfabet. (Tiebreak selalu ruang.)
+     */
+    function sortByScheduleThenRuang(rows, tanggal) {
+      var order = mapelScheduleOrder(tanggal);
+      var rank = {};
+      for (var i = 0; i < order.length; i++) rank[order[i]] = i;
+      rows.sort(function (a, b) {
+        var ma = String(a.mapel || '').toUpperCase();
+        var mb = String(b.mapel || '').toUpperCase();
+        var ra = (ma in rank) ? rank[ma] : 9999;
+        var rb = (mb in rank) ? rank[mb] : 9999;
+        if (ra !== rb) return ra - rb;
+        // tiebreak: ruang saja (R1..R27)
+        return extractRuangNum(a.ruang) - extractRuangNum(b.ruang);
+      });
+      return rows;
+    }
+
     function downloadPdfPerHari() {
       var hari = elRekapHari.value;
       if (!hari) { showModal({ kind: 'warning', title: 'Pilih Hari', text: 'Pilih hari/tanggal dulu.' }); return; }
       var rows = masterRows.filter(function (r) {
         return String(r.hariTanggal || '').trim() === hari || normTanggal(r.hariTanggal) === hari;
       });
-      rows.sort(function (a, b) {
-        var ka = kelasSortKey(a.kelas), kb = kelasSortKey(b.kelas);
-        if (ka !== kb) return ka < kb ? -1 : 1;
-        return extractRuangNum(a.ruang) - extractRuangNum(b.ruang);
-      });
+      // Urut sesi mapel dari jadwal (mis. IPS dulu, lalu BAHASA JAWA), lalu per RUANG
+      sortByScheduleThenRuang(rows, hari);
+
+      var order = mapelScheduleOrder(hari);
+      var orderLabel = order.length > 0
+        ? order.join(' → ')
+        : '(tidak ada jadwal)';
       var title = 'Rekap Per Hari: ' + formatTanggal(hari);
-      var sub = 'Hari/Tanggal: ' + formatTanggal(hari) + '  |  Semua Kelas & Mapel  |  Urut per Kelas (7a-9i)';
+      var sub = 'Hari/Tanggal: ' + formatTanggal(hari) +
+                '  |  Urutan Sesi: ' + orderLabel +
+                '  |  Per Ruang (R1-R27)';
       var fn = 'rekap_hari_' + sanitizeName(hari) + '.pdf';
+
       try {
-        generatePdf(rows, title, sub, fn);
-        alertSuccess('PDF Berhasil Dibuat', 'File: ' + fn);
+        // Bila ada urutan jadwal, cetak tiap mapel sebagai bagian terpisah
+        // (header + tabel) dalam satu PDF, berurutan sesuai jadwal.
+        if (order.length > 0) {
+          generatePdfMultiSection(rows, hari, order, title, sub, fn);
+        } else {
+          generatePdf(rows, title, sub, fn);
+        }
+        alertSuccess('PDF Berhasil Dibuat', 'File: ' + fn + (order.length ? ' (' + order.length + ' sesi mapel)' : ''));
       } catch (e) {
         alertError('Gagal Membuat PDF', e.message);
       }
@@ -1751,13 +2314,11 @@
       var rows = masterRows.filter(function (r) {
         return kelasTingkat(r.kelas) === t;
       });
-      rows.sort(function (a, b) {
-        var ka = kelasSortKey(a.kelas), kb = kelasSortKey(b.kelas);
-        if (ka !== kb) return ka < kb ? -1 : 1;
-        return extractRuangNum(a.ruang) - extractRuangNum(b.ruang);
-      });
+      // Urut sesuai pilihan pengguna (default: Ruang R1-R27)
+      rows = sortRowsBy(rows);
+      var sortLbl = { ruang: 'R1-R27', mapel: 'Mapel', kelas: '7a-9i' }[currentSort()] || 'R1-R27';
       var title = 'Rekap Per Tingkat: Kelas ' + t;
-      var sub = 'Tingkat: Kelas ' + t + ' (A-I)  |  Semua Tanggal & Mapel  |  Urut per Kelas (7a-9i)';
+      var sub = 'Tingkat: Kelas ' + t + ' (A-I)  |  Semua Tanggal & Mapel  |  Urut: ' + sortLbl;
       var fn = 'rekap_tingkat_' + t + '.pdf';
       try {
         generatePdf(rows, title, sub, fn);
@@ -1929,7 +2490,8 @@
     // ====== Load data via fetch (async, JSON) ======
     function fetchData(opts) {
       opts = opts || {};
-      var params = ['mode=data', 'sort=kelas'];
+      // Sort dikirim ke server; default 'ruang' (R1-R27).
+      var params = ['mode=data', 'sort=' + (currentSort() || 'ruang')];
       if (!opts.initial) {
         if (elTanggal.value && elTanggal.value !== 'ALL') params.push('tanggal=' + encodeURIComponent(elTanggal.value));
         if (elTingkat.value && elTingkat.value !== 'ALL') params.push('tingkat=' + encodeURIComponent(elTingkat.value));
@@ -2079,6 +2641,14 @@
       var btn = ev.target.closest('button[data-mode]');
       if (!btn) return;
       elModeToggle.querySelectorAll('button').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      applyDisplayFilter();
+    });
+
+    elSortToggle.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('button[data-sort]');
+      if (!btn) return;
+      elSortToggle.querySelectorAll('button').forEach(function (b) { b.classList.remove('active'); });
       btn.classList.add('active');
       applyDisplayFilter();
     });
