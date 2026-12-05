@@ -1,155 +1,276 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PREVIEW</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-<style>
-:root{--navy-900:#0b2447;--navy-700:#19376d;--navy-500:#576cbc;--navy-200:#a5d7e8;--bg:#f4f7fb;--card:#fff;--text:#1f2937;--muted:#6b7280;--border:#e5e7eb;--green:#16a34a;--green-bg:#dcfce7;--red:#dc2626;--red-bg:#fee2e2;--amber:#d97706;--amber-bg:#fef3c7;--shadow:0 1px 3px rgba(11,36,71,.08);--shadow-lg:0 10px 25px -5px rgba(11,36,71,.12);--radius:12px}
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;-webkit-font-smoothing:antialiased}
-.topbar{background:linear-gradient(135deg,var(--navy-900) 0%,var(--navy-700) 100%);color:#fff;padding:14px 20px;box-shadow:var(--shadow);position:sticky;top:0;z-index:100}
-.topbar .wrap{max-width:1280px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
-.topbar h1{font-size:18px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.topbar h1 .badge{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);padding:3px 9px;border-radius:999px;font-size:11px}
-.topbar .right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.topbar .meta{font-size:11px;color:rgba(255,255,255,.78);display:flex;align-items:center;gap:10px}
-.topbar .meta .dot{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.25);display:inline-block;margin-right:4px}
-.btn-refresh{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#fff;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:36px}
-main{max-width:1280px;margin:0 auto;padding:16px}
-.filters{background:var(--card);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
-.field label{display:block;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
-.field select,.field input{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:8px;font-size:15px;background:#fff;min-height:44px}
-.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
-.card-stat{background:var(--card);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow);border-top:3px solid var(--navy-500);display:flex;flex-direction:column;gap:3px}
-.card-stat .label{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
-.card-stat .value{font-size:22px;font-weight:700;color:var(--navy-900);line-height:1.1}
-.card-stat .sub{font-size:10px;color:var(--muted)}
-.card-stat.green{border-top-color:var(--green)}
-.card-stat.red{border-top-color:var(--red)}
-.card-stat.amber{border-top-color:var(--amber)}
-.card-stat.green .value{color:var(--green)}
-.card-stat.red .value{color:var(--red)}
-.card-stat.amber .value{color:var(--amber)}
-.rekap{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;margin-bottom:14px;border-left:4px solid var(--navy-700)}
-.rekap-head{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:linear-gradient(90deg,#f8fafc 0%,#fff 100%)}
-.rekap-head h2{font-size:14px;font-weight:600;color:var(--navy-900);display:flex;align-items:center;gap:8px}
-.rekap-head h2 .ico{width:22px;height:22px;border-radius:6px;background:var(--navy-700);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
-.rekap-head .info{font-size:11px;color:var(--muted)}
-.rekap-body{padding:14px 16px;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:end}
-.rekap-mode{display:flex;flex-direction:column;gap:6px;font-size:13px}
-.rekap-mode label{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;cursor:pointer;background:#fff;min-height:40px}
-.rekap-mode label.active{border-color:var(--navy-700);background:#eef2ff}
-.rekap-mode input{accent-color:var(--navy-700)}
-.rekap-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.btn{padding:12px 20px;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;min-height:44px}
-.btn-primary{background:var(--navy-700);color:#fff;box-shadow:var(--shadow)}
-.btn-pdf{background:var(--navy-700);color:#fff;padding:5px 11px;font-size:11px;font-weight:600;border-radius:6px;border:none;cursor:pointer;min-height:28px}
-.panel{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
-.panel-head{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
-.panel-head h2{font-size:14px;font-weight:600;color:var(--navy-900)}
-.panel-head .info{font-size:11px;color:var(--muted)}
-.table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;min-width:1100px;font-size:13px}
-thead th{background:#f8fafc;color:var(--navy-900);text-align:left;padding:10px 12px;font-weight:600;font-size:11px;text-transform:uppercase;border-bottom:2px solid var(--border);white-space:nowrap}
-tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
-tbody tr:hover{background:#f9fafb}
-.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
-.pill.kelas{background:var(--navy-200);color:var(--navy-900)}
-.pill.hadir{background:var(--green-bg);color:var(--green)}
-.pill.absen{background:var(--red-bg);color:var(--red)}
-.pill.total{background:#e0e7ff;color:var(--navy-700)}
-.pill.ruang{background:#fef3c7;color:var(--amber);font-weight:700}
-.small-muted{font-size:11px;color:var(--muted)}
-.nama-list{white-space:pre-line;line-height:1.45}
-.cards{display:none;padding:8px}
-.card-row{background:#fff;border-radius:10px;box-shadow:var(--shadow);padding:12px 14px;margin-bottom:10px;border-left:4px solid var(--navy-700)}
-.card-row .cr-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap}
-.card-row .cr-title{font-size:15px;font-weight:700;color:var(--navy-900);flex:1;min-width:0}
-.card-row .cr-ruang{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--amber);background:var(--amber-bg);padding:3px 8px;border-radius:6px}
-.card-row .cr-sub{font-size:12px;color:var(--muted);margin-bottom:8px}
-.card-row .cr-meta{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:12px;margin-bottom:8px}
-.card-row .cr-meta .lbl{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.3px}
-.card-row .cr-meta .val{color:var(--text);font-weight:500}
-.card-row .cr-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
-.card-row .cr-stat{border-radius:8px;padding:8px 6px;text-align:center}
-.card-row .cr-stat.s{background:#e0e7ff}
-.card-row .cr-stat.h{background:var(--green-bg)}
-.card-row .cr-stat.t{background:var(--red-bg)}
-.card-row .cr-stat .n{font-size:16px;font-weight:700;display:block;line-height:1.1}
-.card-row .cr-stat.s .n{color:var(--navy-700)}
-.card-row .cr-stat.h .n{color:var(--green)}
-.card-row .cr-stat.t .n{color:var(--red)}
-.card-row .cr-stat .l{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
-.card-row .cr-detail{font-size:12px;margin-bottom:8px;padding:8px;background:#f9fafb;border-radius:6px}
-.card-row .cr-detail .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;display:block;margin-bottom:2px}
-.card-row .cr-detail .v{white-space:pre-line;line-height:1.4}
-.card-row .cr-actions{display:flex;justify-content:flex-end}
-.footnote{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 4px}
-.footnote .ro{display:inline-block;padding:2px 8px;border-radius:4px;background:var(--amber-bg);color:var(--amber);font-weight:600;margin-left:6px}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--navy-900);color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;opacity:0;transition:all .25s;z-index:1000;max-width:90%;text-align:center}
-.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
-.toast.success{background:var(--green)}
-@media (max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.filters{grid-template-columns:1fr}.rekap-body{grid-template-columns:1fr}.rekap-fields{grid-template-columns:1fr 1fr}.topbar h1{font-size:15px}main{padding:12px}}
-@media (max-width:768px){.table-wrap{display:none}.cards{display:block}.rekap-fields{grid-template-columns:1fr}}
-@media (max-width:520px){main{padding:10px}.stats{grid-template-columns:1fr 1fr;gap:8px}.card-stat{padding:10px 12px}.card-stat .value{font-size:18px}.topbar{padding:10px 12px}.topbar h1{font-size:14px}}
-</style></head>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PREVIEW — Admin Dashboard v2</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root {
+      --navy-900:#0b2447; --navy-700:#19376d; --navy-500:#576cbc; --navy-200:#a5d7e8;
+      --bg:#f4f7fb; --card:#fff; --text:#1f2937; --muted:#6b7280; --border:#e5e7eb;
+      --green:#16a34a; --green-bg:#dcfce7; --red:#dc2626; --red-bg:#fee2e2;
+      --amber:#d97706; --amber-bg:#fef3c7;
+      --shadow:0 1px 3px rgba(11,36,71,.08), 0 1px 2px rgba(11,36,71,.04);
+      --shadow-lg:0 10px 25px -5px rgba(11,36,71,.12), 0 8px 10px -6px rgba(11,36,71,.08);
+      --radius:12px;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;-webkit-font-smoothing:antialiased}
+    .topbar{background:linear-gradient(135deg,var(--navy-900) 0%,var(--navy-700) 100%);color:#fff;padding:14px 20px;box-shadow:var(--shadow);position:sticky;top:0;z-index:100}
+    .topbar .wrap{max-width:1280px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+    .topbar h1{font-size:18px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .topbar h1 .badge{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);padding:3px 9px;border-radius:999px;font-size:11px;font-weight:500}
+    .topbar .right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .topbar .meta{font-size:11px;color:rgba(255,255,255,.78);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .topbar .meta .dot{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.25);display:inline-block;margin-right:4px}
+    .btn-refresh{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#fff;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:36px}
+    main{max-width:1280px;margin:0 auto;padding:16px}
+    .admin-filters{background:linear-gradient(180deg,#fff 0%,#f8fafc 100%);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);margin-bottom:14px;border:1px solid var(--border)}
+    .admin-filters-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+    .admin-filters-head h2{font-size:14px;font-weight:700;color:var(--navy-900);display:flex;align-items:center;gap:8px}
+    .admin-filters-head h2 .ico{width:24px;height:24px;border-radius:6px;background:var(--navy-700);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+    .admin-filters-head .hint{font-size:11px;color:var(--muted)}
+    .filter-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+    .field label{display:block;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+    .field select,.field input{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:#fff;min-height:44px}
+    .field select:focus,.field input:focus{outline:none;border-color:var(--navy-500);box-shadow:0 0 0 3px rgba(87,108,188,.15)}
+    .mode-toggle{display:flex;gap:6px;background:#f1f5f9;border-radius:8px;padding:4px}
+    .mode-toggle button{flex:1;padding:8px 10px;border:none;border-radius:6px;background:transparent;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;min-height:36px}
+    .mode-toggle button.active{background:var(--navy-700);color:#fff;box-shadow:var(--shadow)}
+    .tingkat-pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+    .tingkat-pills .pill-btn{padding:6px 14px;border-radius:999px;border:1px solid var(--border);background:#fff;color:var(--text);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;min-height:32px}
+    .tingkat-pills .pill-btn:hover{border-color:var(--navy-500)}
+    .tingkat-pills .pill-btn.active{background:var(--navy-700);color:#fff;border-color:var(--navy-700)}
+    .filters-row2{background:var(--card);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow);margin-bottom:14px;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+    .search-wrap{display:flex;gap:8px;align-items:center}
+    .search-wrap input{flex:1;padding:11px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;min-height:44px}
+    .auto-refresh-toggle{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+    .auto-refresh-toggle input{accent-color:var(--navy-700);width:16px;height:16px}
+    .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+    .card-stat{background:var(--card);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow);border-top:3px solid var(--navy-500);display:flex;flex-direction:column;gap:3px}
+    .card-stat .label{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+    .card-stat .value{font-size:22px;font-weight:700;color:var(--navy-900);line-height:1.1}
+    .card-stat .sub{font-size:10px;color:var(--muted)}
+    .card-stat.green{border-top-color:var(--green)} .card-stat.red{border-top-color:var(--red)} .card-stat.amber{border-top-color:var(--amber)}
+    .card-stat.green .value{color:var(--green)} .card-stat.red .value{color:var(--red)} .card-stat.amber .value{color:var(--amber)}
+    .breakdown{background:var(--card);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow);margin-bottom:14px}
+    .breakdown h3{font-size:13px;font-weight:600;color:var(--navy-900);margin-bottom:10px}
+    .breakdown-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .bd-card{background:#f8fafc;border-radius:8px;padding:10px 12px;border-left:3px solid var(--navy-500);cursor:pointer;transition:all .15s}
+    .bd-card:hover{background:#eef2ff;transform:translateY(-1px)}
+    .bd-card.active{background:#eef2ff;border-left-color:var(--navy-700)}
+    .bd-card .bd-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+    .bd-card .bd-title{font-size:14px;font-weight:700;color:var(--navy-900)}
+    .bd-card .bd-count{font-size:11px;color:var(--muted)}
+    .bd-card .bd-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;font-size:11px}
+    .bd-card .bd-stat .n{font-weight:700;color:var(--text)} .bd-card .bd-stat .l{color:var(--muted);font-size:9px}
+    .rekap{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;margin-bottom:14px;border-left:4px solid var(--navy-700)}
+    .rekap-head{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:linear-gradient(90deg,#f8fafc 0%,#fff 100%)}
+    .rekap-head h2{font-size:14px;font-weight:600;color:var(--navy-900);display:flex;align-items:center;gap:8px}
+    .rekap-head h2 .ico{width:22px;height:22px;border-radius:6px;background:var(--navy-700);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+    .rekap-head .info{font-size:11px;color:var(--muted)}
+    .rekap-body{padding:14px 16px;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:end}
+    .rekap-mode{display:flex;flex-direction:column;gap:6px;font-size:13px}
+    .rekap-mode label{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;cursor:pointer;background:#fff;min-height:40px}
+    .rekap-mode label.active{border-color:var(--navy-700);background:#eef2ff}
+    .rekap-mode input{accent-color:var(--navy-700)}
+    .rekap-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .rekap-fields.single{grid-template-columns:1fr}
+    .btn{padding:12px 20px;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;min-height:44px}
+    .btn-primary{background:var(--navy-700);color:#fff;box-shadow:var(--shadow)}
+    .btn-pdf{background:var(--navy-700);color:#fff;padding:5px 11px;font-size:11px;font-weight:600;border-radius:6px;border:none;cursor:pointer;min-height:28px}
+    .panel{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+    .panel-head{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+    .panel-head h2{font-size:14px;font-weight:600;color:var(--navy-900)}
+    .panel-head .info{font-size:11px;color:var(--muted)}
+    .table-wrap{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;min-width:1100px;font-size:13px}
+    thead th{background:#f8fafc;color:var(--navy-900);text-align:left;padding:10px 12px;font-weight:600;font-size:11px;text-transform:uppercase;border-bottom:2px solid var(--border);white-space:nowrap}
+    tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+    tbody tr:hover{background:#f9fafb}
+    .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
+    .pill.kelas{background:var(--navy-200);color:var(--navy-900)}
+    .pill.hadir{background:var(--green-bg);color:var(--green)}
+    .pill.absen{background:var(--red-bg);color:var(--red)}
+    .pill.total{background:#e0e7ff;color:var(--navy-700)}
+    .pill.ruang{background:#fef3c7;color:var(--amber);font-weight:700}
+    .pill.tingkat{background:#ddd6fe;color:#5b21b6}
+    .small-muted{font-size:11px;color:var(--muted)}
+    .nama-list{white-space:pre-line;line-height:1.45}
+    .cards{display:none;padding:8px}
+    .card-row{background:#fff;border-radius:10px;box-shadow:var(--shadow);padding:12px 14px;margin-bottom:10px;border-left:4px solid var(--navy-700)}
+    .card-row .cr-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+    .card-row .cr-title{font-size:15px;font-weight:700;color:var(--navy-900);flex:1;min-width:0}
+    .card-row .cr-ruang{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--amber);background:var(--amber-bg);padding:3px 8px;border-radius:6px}
+    .card-row .cr-sub{font-size:12px;color:var(--muted);margin-bottom:8px}
+    .card-row .cr-meta{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:12px;margin-bottom:8px}
+    .card-row .cr-meta .lbl{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.3px}
+    .card-row .cr-meta .val{color:var(--text);font-weight:500}
+    .card-row .cr-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+    .card-row .cr-stat{border-radius:8px;padding:8px 6px;text-align:center}
+    .card-row .cr-stat.s{background:#e0e7ff} .card-row .cr-stat.h{background:var(--green-bg)} .card-row .cr-stat.t{background:var(--red-bg)}
+    .card-row .cr-stat .n{font-size:16px;font-weight:700;display:block;line-height:1.1}
+    .card-row .cr-stat.s .n{color:var(--navy-700)} .card-row .cr-stat.h .n{color:var(--green)} .card-row .cr-stat.t .n{color:var(--red)}
+    .card-row .cr-stat .l{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+    .card-row .cr-detail{font-size:12px;margin-bottom:8px;padding:8px;background:#f9fafb;border-radius:6px}
+    .card-row .cr-detail .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;display:block;margin-bottom:2px}
+    .card-row .cr-detail .v{white-space:pre-line;line-height:1.4}
+    .card-row .cr-actions{display:flex;justify-content:flex-end}
+    .footnote{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 4px}
+    .footnote .ro{display:inline-block;padding:2px 8px;border-radius:4px;background:var(--amber-bg);color:var(--amber);font-weight:600;margin-left:6px}
+    .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--navy-900);color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;opacity:0;transition:all .25s;z-index:1000;max-width:90%;text-align:center}
+    .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+    .toast.success{background:var(--green)} .toast.error{background:var(--red)}
+    @media (max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.filter-grid{grid-template-columns:1fr 1fr}.rekap-body{grid-template-columns:1fr}.rekap-fields{grid-template-columns:1fr 1fr}.topbar h1{font-size:15px}main{padding:12px}.filters-row2{grid-template-columns:1fr}.breakdown-grid{grid-template-columns:1fr}}
+    @media (max-width:768px){.table-wrap{display:none}.cards{display:block}.rekap-fields{grid-template-columns:1fr}.filter-grid{grid-template-columns:1fr}}
+    @media (max-width:520px){main{padding:10px}.stats{grid-template-columns:1fr 1fr;gap:8px}.card-stat{padding:10px 12px}.card-stat .value{font-size:18px}.topbar{padding:10px 12px}.topbar h1{font-size:14px}}
+  </style>
+</head>
 <body>
 <div class="topbar"><div class="wrap">
-<h1>Data Pengawasan Ujian <span class="badge">Per Kelas</span></h1>
-<div class="right"><div class="meta"><span><span class="dot"></span><span id="cacheStatus">dari cache · 2m lalu · 120ms</span></span></div>
-<button type="button" class="btn-refresh"><span>↻</span><span>Muat Ulang</span></button>
+<h1>Data Pengawasan Ujian <span class="badge">Admin Dashboard</span></h1>
+<div class="right"><div class="meta"><span><span class="dot"></span><span id="cacheStatus">dari cache · 12s lalu · 142ms · 27|12</span></span></div>
+<button type="button" class="btn-refresh" onclick="alert('Tombol Muat Ulang — paksa baca ulang spreadsheet (lewati cache).')"><span>↻</span><span>Muat Ulang</span></button>
 </div></div></div>
 <main>
-<div class="filters">
-<div class="field"><label>Filter Kelas</label><select><option>— Semua Kelas —</option><option>X IPA 1</option><option>X IPA 2</option></select></div>
-<div class="field"><label>Pencarian</label><input type="search" placeholder="Cari mapel, pengawas, nama peserta…"></div>
+
+<div class="admin-filters">
+<div class="admin-filters-head">
+<h2><span class="ico">📅</span>Filter Admin — Tanggal &amp; Kelas</h2>
+<span class="hint">Pilih tanggal dulu, lalu pilih tingkat / kelas. Mode "Total Ruang" untuk lihat semua ruang di hari itu.</span>
 </div>
+<div class="filter-grid">
+<div class="field"><label>Tanggal / Hari</label><select id="tanggalSelect"><option value="ALL">— Semua Tanggal —</option><option>Senin, 01 Des 2025</option><option>Selasa, 02 Des 2025</option><option selected>Rabu, 03 Des 2025</option></select></div>
+<div class="field"><label>Tingkat Kelas</label><select id="tingkatSelect"><option value="ALL">— Semua Tingkat (7/8/9) —</option><option value="7">Kelas 7</option><option value="8">Kelas 8</option><option value="9" selected>Kelas 9</option></select></div>
+<div class="field"><label>Sub-Kelas</label><select id="kelasSelect"><option value="ALL">— Semua Sub-Kelas —</option><option>9A</option><option>9B</option><option>9C</option><option>9D</option><option>9E</option><option>9F</option><option>9G</option><option>9H</option><option>9I</option></select></div>
+<div class="field"><label>Mode Tampilan</label><div class="mode-toggle"><button type="button" class="active">Total Ruang</button><button type="button">Per Sesi Detail</button></div></div>
+</div>
+<div class="tingkat-pills">
+<button type="button" class="pill-btn">Semua Tingkat</button>
+<button type="button" class="pill-btn">Kelas 7 (A-I)</button>
+<button type="button" class="pill-btn">Kelas 8 (A-I)</button>
+<button type="button" class="pill-btn active">Kelas 9 (A-I)</button>
+</div>
+</div>
+
+<div class="filters-row2">
+<div class="search-wrap"><input type="search" placeholder="Cari mapel, pengawas, nama peserta, ruang…"></div>
+<label class="auto-refresh-toggle"><input type="checkbox" checked> Auto-refresh 60s (real-time)</label>
+</div>
+
 <div class="stats">
-<div class="card-stat"><span class="label">Jumlah Ruang</span><span class="value">4</span><span class="sub">sesi pengawasan</span></div>
-<div class="card-stat"><span class="label">Peserta Seharusnya</span><span class="value">120</span><span class="sub">total terdaftar</span></div>
-<div class="card-stat green"><span class="label">Peserta Hadir</span><span class="value">113</span><span class="sub">94% kehadiran</span></div>
-<div class="card-stat red"><span class="label">Peserta Tidak Hadir</span><span class="value">7</span><span class="sub">alfa/sakit/izin</span></div>
-<div class="card-stat amber"><span class="label">Tingkat Kehadiran</span><span class="value">94%</span><span class="sub">dari total seharusnya</span></div>
+<div class="card-stat"><span class="label">Jumlah Ruang</span><span class="value" id="statRuang">9</span><span class="sub">ruang terpakai</span></div>
+<div class="card-stat"><span class="label">Peserta Seharusnya</span><span class="value" id="statSeharusnya">270</span><span class="sub">total terdaftar</span></div>
+<div class="card-stat green"><span class="label">Peserta Hadir</span><span class="value" id="statHadir">258</span><span class="sub">95.6% kehadiran</span></div>
+<div class="card-stat red"><span class="label">Peserta Tidak Hadir</span><span class="value" id="statTidakHadir">12</span><span class="sub">alfa/sakit/izin</span></div>
+<div class="card-stat amber"><span class="label">Tingkat Kehadiran</span><span class="value">95.6%</span><span class="sub">dari total seharusnya</span></div>
 </div>
+
+<div class="breakdown">
+<h3>Ringkasan per Tingkat (Kelas 7 / 8 / 9) — klik untuk filter cepat</h3>
+<div class="breakdown-grid">
+<div class="bd-card"><div class="bd-head"><span class="bd-title">Kelas 7</span><span class="bd-count">9 ruang · 9 sesi</span></div>
+<div class="bd-stats"><div class="bd-stat"><span class="n">9</span><span class="l">Ruang</span></div><div class="bd-stat"><span class="n">270</span><span class="l">Sehar.</span></div><div class="bd-stat"><span class="n">261</span><span class="l">Hadir</span></div></div>
+<div class="bd-stat" style="margin-top:6px"><span class="l">Kehadiran: </span><span class="n" style="color:#16a34a">96.7%</span></div></div>
+<div class="bd-card"><div class="bd-head"><span class="bd-title">Kelas 8</span><span class="bd-count">9 ruang · 9 sesi</span></div>
+<div class="bd-stats"><div class="bd-stat"><span class="n">9</span><span class="l">Ruang</span></div><div class="bd-stat"><span class="n">270</span><span class="l">Sehar.</span></div><div class="bd-stat"><span class="n">255</span><span class="l">Hadir</span></div></div>
+<div class="bd-stat" style="margin-top:6px"><span class="l">Kehadiran: </span><span class="n" style="color:#16a34a">94.4%</span></div></div>
+<div class="bd-card active"><div class="bd-head"><span class="bd-title">Kelas 9</span><span class="bd-count">9 ruang · 9 sesi</span></div>
+<div class="bd-stats"><div class="bd-stat"><span class="n">9</span><span class="l">Ruang</span></div><div class="bd-stat"><span class="n">270</span><span class="l">Sehar.</span></div><div class="bd-stat"><span class="n">258</span><span class="l">Hadir</span></div></div>
+<div class="bd-stat" style="margin-top:6px"><span class="l">Kehadiran: </span><span class="n" style="color:#16a34a">95.6%</span></div></div>
+</div>
+</div>
+
 <div class="rekap">
 <div class="rekap-head"><h2><span class="ico">PDF</span>Rekap &amp; Unduh PDF</h2><span class="info">Pilih mode rekap lalu klik Download PDF</span></div>
 <div class="rekap-body">
-<div class="rekap-mode"><label class="active"><input type="radio" name="rm" checked> Per Sesi (Mata Pelajaran)</label><label><input type="radio" name="rm"> Per Hari</label></div>
-<div class="rekap-fields"><div class="field"><label>Mata Pelajaran</label><select><option>Matematika</option><option>Fisika</option></select></div><div class="field"><label>Kelas (opsional)</label><select><option value="ALL">— Semua Kelas —</option></select></div></div>
+<div class="rekap-mode">
+<label class="active"><input type="radio" name="rm" checked> Per Sesi (Mata Pelajaran)</label>
+<label><input type="radio" name="rm"> Per Hari</label>
+<label><input type="radio" name="rm"> Per Tingkat (Kelas 7/8/9)</label>
+</div>
+<div class="rekap-fields">
+<div class="field"><label>Mata Pelajaran</label><select><option>BAHASA INDONESIA</option><option>PABP</option><option>MATEMATIKA</option><option>PENJASORKES</option><option>BAHASA INGGRIS</option><option>PPKn</option><option>IPA</option><option>SENI BUDAYA</option><option>IPS</option><option>INFORMATIKA</option><option>BAHASA JAWA</option><option>PRAKARYA</option></select></div>
+<div class="field"><label>Kelas (opsional)</label><select><option value="ALL">— Semua Kelas —</option><option>9A</option><option>9B</option><option>9C</option></select></div>
+</div>
 <button class="btn btn-primary">Download PDF</button>
 </div></div>
-<div class="panel"><div class="panel-head"><h2>Detail Data — Semua Kelas (urut per Ruang)</h2><span class="info">4 baris</span></div>
-<div class="table-wrap"><table><thead><tr><th>#</th><th>Ruang</th><th>Mata Pelajaran</th><th>Hari, Tanggal</th><th>Pengawas</th><th>Kelas</th><th style="text-align:center">Seharusnya</th><th style="text-align:center">Hadir</th><th style="text-align:center">Tidak Hadir</th><th>Nama Peserta Tidak Hadir</th><th>Nomer</th><th>Keterangan</th><th>Waktu Update</th><th style="text-align:center">Rekap</th></tr></thead>
-<tbody id="tbody"></tbody></table></div>
+
+<div class="panel">
+<div class="panel-head"><h2 id="panelTitle">Total Ruang — Rabu, 03 Des 2025 — Kelas 9</h2><span class="info" id="rowCount">9 baris</span></div>
+<div class="table-wrap">
+<table id="dataTable">
+<thead><tr><th>#</th><th>Ruang</th><th>Mata Pelajaran</th><th>Hari, Tanggal</th><th>Pengawas</th><th>Kelas</th><th>Tingkat</th><th style="text-align:center">Seharusnya</th><th style="text-align:center">Hadir</th><th style="text-align:center">Tidak Hadir</th><th>Nama Peserta Tidak Hadir</th><th>Nomer</th><th>Keterangan</th><th>Waktu Update</th><th style="text-align:center">Rekap</th></tr></thead>
+<tbody id="tbody"></tbody>
+</table>
+</div>
 <div class="cards" id="cardList"></div>
 </div>
-<div class="footnote">Data diurutkan per Ruang (1 → 27). Sumber: spreadsheet panitia (kolom A=Timestamp, B=Mata Pelajaran, C=Hari/Tanggal). Aplikasi bersifat <strong>read-only</strong>. <span class="ro">READ-ONLY</span></div>
+
+<div class="footnote">Data diurutkan per Ruang (1 → 27). Filter admin: Tanggal → Tingkat → Sub-kelas. Sumber: spreadsheet panitia. Aplikasi bersifat <strong>read-only</strong>. <span class="ro">READ-ONLY</span></div>
+
 </main>
 <div class="toast" id="toast"></div>
 <script>
-var masterRows=[
-{timestamp:'2025-12-01 09:45',mapel:'Biologi',hariTanggal:'Senin, 01 Des 2025',pengawas:'Endang Susilowati',ruang:'Ruang 1',kelas:'XI IPS 1',pesertaSeharusnya:30,pesertaHadir:28,pesertaTidakHadir:2,namaTidakHadir:'Bayu Setiawan\nNina Kartika',nomerTidakHadir:'006\n007',keterangan:'Sakit'},
-{timestamp:'2025-12-01 07:30',mapel:'Matematika',hariTanggal:'Senin, 01 Des 2025',pengawas:'Budi Santoso',ruang:'Ruang 2',kelas:'X IPA 1',pesertaSeharusnya:30,pesertaHadir:29,pesertaTidakHadir:1,namaTidakHadir:'Andi Wijaya',nomerTidakHadir:'001',keterangan:'Sakit'},
-{timestamp:'2025-12-01 07:30',mapel:'Bahasa Inggris',hariTanggal:'Senin, 01 Des 2025',pengawas:'Siti Aminah',ruang:'Ruang 10',kelas:'X IPA 2',pesertaSeharusnya:30,pesertaHadir:28,pesertaTidakHadir:2,namaTidakHadir:'Rina Marlina\nDewi Lestari',nomerTidakHadir:'002\n003',keterangan:'Izin'},
-{timestamp:'2025-12-01 09:45',mapel:'Fisika',hariTanggal:'Senin, 01 Des 2025',pengawas:'Ahmad Fauzi',ruang:'Ruang 27',kelas:'XI IPS 1',pesertaSeharusnya:30,pesertaHadir:28,pesertaTidakHadir:2,namaTidakHadir:'Joko Susilo\nMaya Putri',nomerTidakHadir:'004\n005',keterangan:'Alfa'}
+// Data dummy untuk preview
+var masterRows = [
+{timestamp:'2025-12-03 07:35',mapel:'MATEMATIKA',hariTanggal:'Rabu, 03 Des 2025',pengawas:'Sutrisno, S.Pd',ruang:'Ruang 1',kelas:'9A',pesertaSeharusnya:30,pesertaHadir:29,pesertaTidakHadir:1,namaTidakHadir:'Ahmad Fauzi',nomerTidakHadir:'003',keterangan:'Sakit'},
+{timestamp:'2025-12-03 07:40',mapel:'MATEMATIKA',hariTanggal:'Rabu, 03 Des 2025',pengawas:'Endang Susilowati',ruang:'Ruang 2',kelas:'9B',pesertaSeharusnya:30,pesertaHadir:28,pesertaTidakHadir:2,namaTidakHadir:'Bayu Setiawan\nNina Kartika',nomerTidakHadir:'006\n007',keterangan:'Sakit\nIzin'},
+{timestamp:'2025-12-03 07:33',mapel:'MATEMATIKA',hariTanggal:'Rabu, 03 Des 2025',pengawas:'Budi Santoso',ruang:'Ruang 3',kelas:'9C',pesertaSeharusnya:30,pesertaHadir:30,pesertaTidakHadir:0,namaTidakHadir:'',nomerTidakHadir:'',keterangan:'Lengkap'},
+{timestamp:'2025-12-03 07:38',mapel:'MATEMATIKA',hariTanggal:'Rabu, 03 Des 2025',pengawas:'Siti Aminah',ruang:'Ruang 4',kelas:'9D',pesertaSeharusnya:30,pesertaHadir:29,pesertaTidakHadir:1,namaTidakHadir:'Rina Marlina',nomerTidakHadir:'011',keterangan:'Izin'},
+{timestamp:'2025-12-03 07:42',mapel:'MATEMATIKA',hariTanggal:'Rabu, 03 Des 2025',pengawas:'Joko Susilo',ruang:'Ruang 5',kelas:'9E',pesertaSeharusnya:30,pesertaHadir:30,pesertaTidakHadir:0,namaTidakHadir:'',nomerTidakHadir:'',keterangan:'Lengkap'},
+{timestamp:'2025-12-03 07:36',mapel:'MATEMATIKA',hariTanggal:'Rabu, 03 Des 2025',pengawas:'Dewi Lestari',ruang:'Ruang 6',kelas:'9F',pesertaSeharusnya:30,pesertaHadir:27,pesertaTidakHadir:3,namaTidakHadir:'Andi Wijaya\nMaya Putri\nDian Permata',nomerTidakHadir:'001\n014\n022',keterangan:'Alfa\nSakit\nSakit'},
+{timestamp:'2025-12-03 07:39',mapel:'MATEMATIKA',hariTanggal:'Rabu, 03 Des 2025',pengawas:'Rudi Hartono',ruang:'Ruang 7',kelas:'9G',pesertaSeharusnya:30,pesertaHadir:29,pesertaTidakHadir:1,namaTidakHadir:'Sri Wahyuni',nomerTidakHadir:'009',keterangan:'Sakit'},
+{timestamp:'2025-12-03 07:41',mapel:'MATEMATIKA',hariTanggal:'Rabu, 03 Des 2025',pengawas:'Linda Marlina',ruang:'Ruang 8',kelas:'9H',pesertaSeharusnya:30,pesertaHadir:30,pesertaTidakHadir:0,namaTidakHadir:'',nomerTidakHadir:'',keterangan:'Lengkap'},
+{timestamp:'2025-12-03 07:37',mapel:'MATEMATIKA',hariTanggal:'Rabu, 03 Des 2025',pengawas:'Hendra Gunawan',ruang:'Ruang 9',kelas:'9I',pesertaSeharusnya:30,pesertaHadir:28,pesertaTidakHadir:2,namaTidakHadir:'Yuni Astuti\nBambang Sutejo',nomerTidakHadir:'017\n024',keterangan:'Izin\nAlfa'}
 ];
-function esc(s){if(s==null)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+function esc(s){if(s==null)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function num(n){return(Number(n)||0).toLocaleString('id-ID')}
 function pill(c,t){return'<span class="pill '+c+'">'+esc(t)+'</span>'}
-var displayRows=masterRows.slice();
+function kelasTingkat(k){if(!k)return'';var s=String(k).trim().toUpperCase();var m=s.match(/^([789])\s*[A-I]/);return m?m[1]:''}
+
+var displayRows = masterRows.slice();
 function renderTable(rows){
 var html='';
-for(var i=0;i<rows.length;i++){var r=rows[i];
-html+='<tr><td class="small-muted">'+(i+1)+'</td><td>'+pill('ruang',r.ruang)+'</td><td><strong>'+esc(r.mapel)+'</strong></td><td>'+esc(r.hariTanggal)+'</td><td>'+esc(r.pengawas)+'</td><td>'+pill('kelas',r.kelas)+'</td><td style="text-align:center">'+pill('total',num(r.pesertaSeharusnya))+'</td><td style="text-align:center">'+pill('hadir',num(r.pesertaHadir))+'</td><td style="text-align:center">'+pill('absen',num(r.pesertaTidakHadir))+'</td><td class="nama-list">'+esc(r.namaTidakHadir)+'</td><td class="small-muted">'+esc(r.nomerTidakHadir)+'</td><td class="small-muted">'+esc(r.keterangan)+'</td><td class="small-muted">'+esc(r.timestamp)+'</td><td style="text-align:center"><button class="btn-pdf" data-row="'+i+'">PDF</button></td></tr>';}
+for(var i=0;i<rows.length;i++){var r=rows[i];var t=kelasTingkat(r.kelas);
+html+='<tr><td class="small-muted">'+(i+1)+'</td><td>'+pill('ruang',r.ruang)+'</td><td><strong>'+esc(r.mapel)+'</strong></td><td>'+esc(r.hariTanggal)+'</td><td>'+esc(r.pengawas)+'</td><td>'+pill('kelas',r.kelas)+'</td><td>'+(t?pill('tingkat','Kelas '+t):'-')+'</td><td style="text-align:center">'+pill('total',num(r.pesertaSeharusnya))+'</td><td style="text-align:center">'+pill('hadir',num(r.pesertaHadir))+'</td><td style="text-align:center">'+pill('absen',num(r.pesertaTidakHadir))+'</td><td class="nama-list">'+esc(r.namaTidakHadir||'-')+'</td><td class="small-muted">'+esc(r.nomerTidakHadir||'-')+'</td><td class="small-muted">'+esc(r.keterangan||'-')+'</td><td class="small-muted">'+esc(r.timestamp)+'</td><td style="text-align:center"><button class="btn-pdf" data-row="'+i+'">PDF</button></td></tr>';}
 document.getElementById('tbody').innerHTML=html;
 }
 function renderCards(rows){
 var html='';
 for(var i=0;i<rows.length;i++){var r=rows[i];
-html+='<div class="card-row"><div class="cr-head"><span class="cr-title">'+esc(r.mapel)+'</span><span class="cr-ruang">'+esc(String(r.ruang).toUpperCase())+'</span></div><div class="cr-sub">'+esc(r.hariTanggal)+'</div><div class="cr-meta"><div><div class="lbl">Kelas</div><div class="val">'+esc(r.kelas)+'</div></div><div><div class="lbl">Pengawas</div><div class="val">'+esc(r.pengawas)+'</div></div></div><div class="cr-stats"><div class="cr-stat s"><span class="n">'+num(r.pesertaSeharusnya)+'</span><span class="l">Sehar.</span></div><div class="cr-stat h"><span class="n">'+num(r.pesertaHadir)+'</span><span class="l">Hadir</span></div><div class="cr-stat t"><span class="n">'+num(r.pesertaTidakHadir)+'</span><span class="l">Tdk</span></div></div><div class="cr-detail"><span class="lbl">Tidak Hadir</span><div class="v">'+esc(r.namaTidakHadir)+'</div></div><div class="cr-actions"><button class="btn-pdf" data-row="'+i+'">Download PDF</button></div></div>';}
+html+='<div class="card-row"><div class="cr-head"><span class="cr-title">'+esc(r.mapel)+'</span><span class="cr-ruang">'+esc(String(r.ruang).toUpperCase())+'</span></div><div class="cr-sub">'+esc(r.hariTanggal)+'</div><div class="cr-meta"><div><div class="lbl">Kelas</div><div class="val">'+esc(r.kelas)+'</div></div><div><div class="lbl">Pengawas</div><div class="val">'+esc(r.pengawas)+'</div></div></div><div class="cr-stats"><div class="cr-stat s"><span class="n">'+num(r.pesertaSeharusnya)+'</span><span class="l">Sehar.</span></div><div class="cr-stat h"><span class="n">'+num(r.pesertaHadir)+'</span><span class="l">Hadir</span></div><div class="cr-stat t"><span class="n">'+num(r.pesertaTidakHadir)+'</span><span class="l">Tdk</span></div></div>'+(r.namaTidakHadir?'<div class="cr-detail"><span class="lbl">Tidak Hadir</span><div class="v">'+esc(r.namaTidakHadir)+'</div></div>':'')+'<div class="cr-actions"><button class="btn-pdf" data-row="'+i+'">Download PDF</button></div></div>';}
 document.getElementById('cardList').innerHTML=html;
 }
 renderTable(displayRows);renderCards(displayRows);
+
+// Interaktivitas sederhana untuk preview
+document.querySelectorAll('.mode-toggle button').forEach(function(btn){
+btn.addEventListener('click',function(){
+document.querySelectorAll('.mode-toggle button').forEach(function(b){b.classList.remove('active')});
+btn.classList.add('active');
+});
+});
+document.querySelectorAll('.tingkat-pills .pill-btn').forEach(function(btn){
+btn.addEventListener('click',function(){
+document.querySelectorAll('.tingkat-pills .pill-btn').forEach(function(b){b.classList.remove('active')});
+btn.classList.add('active');
+});
+});
+document.querySelectorAll('.bd-card').forEach(function(card){
+card.addEventListener('click',function(){
+document.querySelectorAll('.bd-card').forEach(function(c){c.classList.remove('active')});
+card.classList.add('active');
+});
+});
+document.querySelectorAll('#rekapMode label input').forEach(function(r){
+r.addEventListener('change',function(){
+document.querySelectorAll('#rekapMode label').forEach(function(l){l.classList.remove('active')});
+r.closest('label').classList.add('active');
+});
+});
 </script>
 </body></html>

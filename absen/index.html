@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0b2447">
-  <title>Data Pengawasan Ujian - Per Kelas</title>
+  <title>Data Pengawasan Ujian - Admin Dashboard</title>
   <style>
     :root {
       --navy-900: #0b2447;
@@ -96,12 +96,37 @@
     /* --- Container --- */
     main { max-width: 1280px; margin: 0 auto; padding: 16px; }
 
-    /* --- Filter Bar --- */
-    .filters {
-      background: var(--card); border-radius: var(--radius);
-      padding: 14px; box-shadow: var(--shadow);
-      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    /* --- Admin Filter Bar (utama) --- */
+    .admin-filters {
+      background: linear-gradient(180deg, #fff 0%, #f8fafc 100%);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
       margin-bottom: 14px;
+      border: 1px solid var(--border);
+    }
+    .admin-filters-head {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 8px; margin-bottom: 12px;
+      padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .admin-filters-head h2 {
+      font-size: 14px; font-weight: 700; color: var(--navy-900);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .admin-filters-head h2 .ico {
+      width: 24px; height: 24px; border-radius: 6px;
+      background: var(--navy-700); color: #fff;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700;
+    }
+    .admin-filters-head .hint {
+      font-size: 11px; color: var(--muted);
+    }
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
     }
     .field label {
       display: block; font-size: 11px; font-weight: 600;
@@ -111,14 +136,70 @@
     .field select, .field input {
       width: 100%; padding: 11px 12px;
       border: 1px solid var(--border); border-radius: 8px;
-      font-size: 15px; color: var(--text);
+      font-size: 14px; color: var(--text);
       background: #fff; transition: border-color .15s, box-shadow .15s;
-      min-height: 44px; /* touch target */
+      min-height: 44px;
     }
     .field select:focus, .field input:focus {
       outline: none; border-color: var(--navy-500);
       box-shadow: 0 0 0 3px rgba(87,108,188,.15);
     }
+    .field select:disabled { background: #f3f4f6; color: var(--muted); cursor: not-allowed; }
+
+    /* Mode toggle (Total Ruang / Per Kelas) */
+    .mode-toggle {
+      display: flex; gap: 6px; background: #f1f5f9;
+      border-radius: 8px; padding: 4px;
+    }
+    .mode-toggle button {
+      flex: 1; padding: 8px 10px; border: none; border-radius: 6px;
+      background: transparent; color: var(--muted);
+      font-size: 12px; font-weight: 600; cursor: pointer;
+      transition: all .15s; min-height: 36px;
+    }
+    .mode-toggle button.active {
+      background: var(--navy-700); color: #fff;
+      box-shadow: var(--shadow);
+    }
+
+    /* --- Quick pills: tingkat 7/8/9 --- */
+    .tingkat-pills {
+      display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px;
+    }
+    .tingkat-pills .pill-btn {
+      padding: 6px 14px; border-radius: 999px;
+      border: 1px solid var(--border); background: #fff;
+      color: var(--text); font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all .15s; min-height: 32px;
+    }
+    .tingkat-pills .pill-btn:hover { border-color: var(--navy-500); }
+    .tingkat-pills .pill-btn.active {
+      background: var(--navy-700); color: #fff;
+      border-color: var(--navy-700);
+    }
+
+    /* --- Secondary filters (search + rekap mode) --- */
+    .filters-row2 {
+      background: var(--card); border-radius: var(--radius);
+      padding: 12px 14px; box-shadow: var(--shadow);
+      margin-bottom: 14px;
+      display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center;
+    }
+    .search-wrap { display: flex; gap: 8px; align-items: center; }
+    .search-wrap input {
+      flex: 1; padding: 11px 12px;
+      border: 1px solid var(--border); border-radius: 8px;
+      font-size: 14px; min-height: 44px;
+    }
+    .search-wrap input:focus {
+      outline: none; border-color: var(--navy-500);
+      box-shadow: 0 0 0 3px rgba(87,108,188,.15);
+    }
+    .auto-refresh-toggle {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 12px; color: var(--muted);
+    }
+    .auto-refresh-toggle input { accent-color: var(--navy-700); width: 16px; height: 16px; }
 
     /* --- Summary Cards --- */
     .stats {
@@ -148,6 +229,45 @@
     .card-stat.green .value { color: var(--green); }
     .card-stat.red   .value { color: var(--red); }
     .card-stat.amber .value { color: var(--amber); }
+
+    /* --- Per-tingkat breakdown (di mode Total Ruang) --- */
+    .breakdown {
+      background: var(--card); border-radius: var(--radius);
+      padding: 14px 16px; box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+    .breakdown h3 {
+      font-size: 13px; font-weight: 600; color: var(--navy-900);
+      margin-bottom: 10px;
+    }
+    .breakdown-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .bd-card {
+      background: #f8fafc; border-radius: 8px; padding: 10px 12px;
+      border-left: 3px solid var(--navy-500);
+      cursor: pointer; transition: all .15s;
+    }
+    .bd-card:hover { background: #eef2ff; transform: translateY(-1px); }
+    .bd-card.active { background: #eef2ff; border-left-color: var(--navy-700); }
+    .bd-card .bd-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .bd-card .bd-title {
+      font-size: 14px; font-weight: 700; color: var(--navy-900);
+    }
+    .bd-card .bd-count {
+      font-size: 11px; color: var(--muted);
+    }
+    .bd-card .bd-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+      font-size: 11px;
+    }
+    .bd-card .bd-stat .n { font-weight: 700; color: var(--text); }
+    .bd-card .bd-stat .l { color: var(--muted); font-size: 9px; }
 
     /* --- Rekap PDF Panel --- */
     .rekap {
@@ -263,11 +383,12 @@
     .pill.absen  { background: var(--red-bg);   color: var(--red); }
     .pill.total  { background: #e0e7ff;         color: var(--navy-700); }
     .pill.ruang  { background: #fef3c7; color: var(--amber); font-weight: 700; }
+    .pill.tingkat { background: #ddd6fe; color: #5b21b6; }
 
     .small-muted { font-size: 11px; color: var(--muted); }
     .nama-list   { white-space: pre-line; line-height: 1.45; }
 
-    /* --- Mobile Card View (alternative to table) --- */
+    /* --- Mobile Card View --- */
     .cards { display: none; padding: 8px; }
     .card-row {
       background: #fff; border-radius: 10px; box-shadow: var(--shadow);
@@ -337,7 +458,6 @@
     .state.error { color: var(--red); }
     .state.empty .icon { font-size: 36px; opacity: .35; margin-bottom: 8px; }
 
-    /* --- Skeleton loader --- */
     .skeleton-card {
       background: #fff; border-radius: 10px; box-shadow: var(--shadow);
       padding: 12px 14px; margin-bottom: 10px;
@@ -381,18 +501,20 @@
     /* --- Responsive --- */
     @media (max-width: 900px) {
       .stats { grid-template-columns: repeat(2, 1fr); }
-      .filters { grid-template-columns: 1fr; }
+      .filter-grid { grid-template-columns: 1fr 1fr; }
       .rekap-body { grid-template-columns: 1fr; }
       .rekap-fields { grid-template-columns: 1fr 1fr; }
       .topbar h1 { font-size: 15px; }
       .topbar .meta { font-size: 10px; }
       main { padding: 12px; }
+      .filters-row2 { grid-template-columns: 1fr; }
+      .breakdown-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 768px) {
-      /* Switch table → card view */
       .table-wrap { display: none; }
       .cards { display: block; }
       .rekap-fields { grid-template-columns: 1fr; }
+      .filter-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 520px) {
       main { padding: 10px; }
@@ -410,13 +532,13 @@
 
   <div class="topbar">
     <div class="wrap">
-      <h1>Data Pengawasan Ujian <span class="badge">Per Kelas</span></h1>
+      <h1>Data Pengawasan Ujian <span class="badge">Admin Dashboard</span></h1>
       <div class="right">
         <div class="meta">
-          <span><span class="dot"></span><span id="cacheStatus">read-only</span></span>
+          <span><span class="dot"></span><span id="cacheStatus">mempersiapkan…</span></span>
         </div>
-        <button type="button" id="btnRefresh" class="btn-refresh" title="Muat ulang data dari spreadsheet">
-          <span class="ico">↻</span><span class="spin"></span><span class="lbl">Muat Ulang</span>
+        <button type="button" id="btnRefresh" class="btn-refresh" title="Muat ulang data dari spreadsheet (lewati cache)">
+          <span class="ico">&#x21bb;</span><span class="spin"></span><span class="lbl">Muat Ulang</span>
         </button>
       </div>
     </div>
@@ -424,28 +546,75 @@
 
   <main>
 
-    <!-- Filter Bar -->
-    <div class="filters">
-      <div class="field">
-        <label for="kelasSelect">Filter Kelas</label>
-        <select id="kelasSelect" disabled>
-          <option value="ALL">Memuat daftar kelas…</option>
-        </select>
+    <!-- ============== ADMIN FILTER BAR (UTAMA) ============== -->
+    <div class="admin-filters">
+      <div class="admin-filters-head">
+        <h2><span class="ico">&#128197;</span>Filter Admin — Tanggal &amp; Kelas</h2>
+        <span class="hint">Pilih tanggal dulu, lalu pilih tingkat / kelas. Mode "Total Ruang" untuk lihat semua ruang di hari itu.</span>
       </div>
-      <div class="field">
-        <label for="searchInput">Pencarian</label>
+
+      <div class="filter-grid">
+        <div class="field">
+          <label for="tanggalSelect">Tanggal / Hari</label>
+          <select id="tanggalSelect" disabled>
+            <option value="ALL">— Semua Tanggal —</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="tingkatSelect">Tingkat Kelas</label>
+          <select id="tingkatSelect">
+            <option value="ALL">— Semua Tingkat (7/8/9) —</option>
+            <option value="7">Kelas 7</option>
+            <option value="8">Kelas 8</option>
+            <option value="9">Kelas 9</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="kelasSelect">Sub-Kelas</label>
+          <select id="kelasSelect" disabled>
+            <option value="ALL">— Semua Sub-Kelas —</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Mode Tampilan</label>
+          <div class="mode-toggle" id="modeToggle">
+            <button type="button" data-mode="total" class="active">Total Ruang</button>
+            <button type="button" data-mode="detail">Per Sesi Detail</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick pills untuk tingkat -->
+      <div class="tingkat-pills" id="tingkatPills">
+        <button type="button" class="pill-btn active" data-tingkat="ALL">Semua Tingkat</button>
+        <button type="button" class="pill-btn" data-tingkat="7">Kelas 7 (A-I)</button>
+        <button type="button" class="pill-btn" data-tingkat="8">Kelas 8 (A-I)</button>
+        <button type="button" class="pill-btn" data-tingkat="9">Kelas 9 (A-I)</button>
+      </div>
+    </div>
+
+    <!-- ============== SECONDARY FILTERS ============== -->
+    <div class="filters-row2">
+      <div class="search-wrap">
         <input type="search" id="searchInput"
                placeholder="Cari mapel, pengawas, nama peserta, ruang…"
                disabled>
       </div>
+      <label class="auto-refresh-toggle">
+        <input type="checkbox" id="autoRefreshChk" checked>
+        Auto-refresh 60s (real-time)
+      </label>
     </div>
 
-    <!-- Summary Cards -->
+    <!-- ============== SUMMARY CARDS ============== -->
     <div class="stats">
       <div class="card-stat">
         <span class="label">Jumlah Ruang</span>
         <span class="value" id="statRuang">0</span>
-        <span class="sub">sesi pengawasan</span>
+        <span class="sub">ruang terpakai</span>
       </div>
       <div class="card-stat">
         <span class="label">Peserta Seharusnya</span>
@@ -469,7 +638,26 @@
       </div>
     </div>
 
-    <!-- Rekap PDF Panel -->
+    <!-- ============== PER-TINGKAT BREAKDOWN (mode Total Ruang) ============== -->
+    <div class="breakdown" id="breakdownPanel">
+      <h3>Ringkasan per Tingkat (Kelas 7 / 8 / 9) — klik untuk filter cepat</h3>
+      <div class="breakdown-grid" id="breakdownGrid">
+        <div class="bd-card"><div class="bd-head"><span class="bd-title">Kelas 7</span><span class="bd-count">—</span></div>
+          <div class="bd-stats"><div class="bd-stat"><span class="n">0</span><span class="l">Ruang</span></div>
+            <div class="bd-stat"><span class="n">0</span><span class="l">Sehar.</span></div>
+            <div class="bd-stat"><span class="n">0</span><span class="l">Hadir</span></div></div></div>
+        <div class="bd-card"><div class="bd-head"><span class="bd-title">Kelas 8</span><span class="bd-count">—</span></div>
+          <div class="bd-stats"><div class="bd-stat"><span class="n">0</span><span class="l">Ruang</span></div>
+            <div class="bd-stat"><span class="n">0</span><span class="l">Sehar.</span></div>
+            <div class="bd-stat"><span class="n">0</span><span class="l">Hadir</span></div></div></div>
+        <div class="bd-card"><div class="bd-head"><span class="bd-title">Kelas 9</span><span class="bd-count">—</span></div>
+          <div class="bd-stats"><div class="bd-stat"><span class="n">0</span><span class="l">Ruang</span></div>
+            <div class="bd-stat"><span class="n">0</span><span class="l">Sehar.</span></div>
+            <div class="bd-stat"><span class="n">0</span><span class="l">Hadir</span></div></div></div>
+      </div>
+    </div>
+
+    <!-- ============== REKAP PDF PANEL ============== -->
     <div class="rekap">
       <div class="rekap-head">
         <h2><span class="ico">PDF</span>Rekap &amp; Unduh PDF</h2>
@@ -484,6 +672,10 @@
           <label>
             <input type="radio" name="rekapMode" value="hari">
             Per Hari
+          </label>
+          <label>
+            <input type="radio" name="rekapMode" value="tingkat">
+            Per Tingkat (Kelas 7/8/9)
           </label>
         </div>
 
@@ -505,20 +697,30 @@
           </div>
         </div>
 
+        <div class="rekap-fields single" id="rekapFieldsTingkat" style="display:none">
+          <div class="field">
+            <label for="rekapTingkat">Tingkat</label>
+            <select id="rekapTingkat">
+              <option value="7">Kelas 7</option>
+              <option value="8">Kelas 8</option>
+              <option value="9">Kelas 9</option>
+            </select>
+          </div>
+        </div>
+
         <button type="button" id="btnDownloadPdf" class="btn btn-primary" disabled>
           Download PDF
         </button>
       </div>
     </div>
 
-    <!-- Data Panel: Table (desktop) + Cards (mobile) -->
+    <!-- ============== DATA PANEL ============== -->
     <div class="panel">
       <div class="panel-head">
-        <h2 id="panelTitle">Detail Data per Sesi</h2>
+        <h2 id="panelTitle">Detail Data — Semua</h2>
         <span class="info" id="rowCount">0 baris</span>
       </div>
 
-      <!-- Desktop: table -->
       <div class="table-wrap">
         <table id="dataTable">
           <thead>
@@ -529,6 +731,7 @@
               <th>Hari, Tanggal</th>
               <th>Pengawas</th>
               <th>Kelas</th>
+              <th>Tingkat</th>
               <th style="text-align:center">Seharusnya</th>
               <th style="text-align:center">Hadir</th>
               <th style="text-align:center">Tidak Hadir</th>
@@ -540,22 +743,21 @@
             </tr>
           </thead>
           <tbody id="tbody">
-            <tr><td colspan="14">
+            <tr><td colspan="15">
               <div class="state"><div class="spin"></div>Memuat data…</div>
             </td></tr>
           </tbody>
         </table>
       </div>
 
-      <!-- Mobile: cards -->
       <div class="cards" id="cardList">
         <div class="state"><div class="spin"></div>Memuat data…</div>
       </div>
     </div>
 
     <div class="footnote">
-      Data diurutkan per Ruang (1 → 27). Sumber: spreadsheet panitia (kolom A=Timestamp,
-      B=Mata Pelajaran, C=Hari/Tanggal). Aplikasi bersifat
+      Data diurutkan per Ruang (1 → 27). Filter admin: Tanggal → Tingkat → Sub-kelas.
+      Sumber: spreadsheet panitia. Aplikasi bersifat
       <strong>read-only</strong>.
       <span class="ro">READ-ONLY</span>
     </div>
@@ -569,546 +771,827 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 
   <script>
-    (function () {
-      'use strict';
+  (function () {
+    'use strict';
 
-      // ----- Elemen DOM -----
-      var elKelas    = document.getElementById('kelasSelect');
-      var elSearch   = document.getElementById('searchInput');
-      var elTbody    = document.getElementById('tbody');
-      var elCards    = document.getElementById('cardList');
-      var elRowCount = document.getElementById('rowCount');
-      var elPanel    = document.getElementById('panelTitle');
-      var elToast    = document.getElementById('toast');
-      var elRefresh  = document.getElementById('btnRefresh');
-      var elCacheStatus = document.getElementById('cacheStatus');
-
-      var statRuang  = document.getElementById('statRuang');
-      var statSeh    = document.getElementById('statSeharusnya');
-      var statHadir  = document.getElementById('statHadir');
-      var statTH     = document.getElementById('statTidakHadir');
-      var statPerc   = document.getElementById('statPersen');
-      var statPercB  = document.getElementById('statPersenBig');
-
-      // Rekap elements
-      var elRekapMapel     = document.getElementById('rekapMapel');
-      var elRekapKelasSesi = document.getElementById('rekapKelasSesi');
-      var elRekapHari      = document.getElementById('rekapHari');
-      var elBtnPdf         = document.getElementById('btnDownloadPdf');
-      var elFieldsSesi     = document.getElementById('rekapFieldsSesi');
-      var elFieldsHari     = document.getElementById('rekapFieldsHari');
-
-      // ----- State -----
-      var masterRows  = [];   // semua data (sudah urut by ruang dari server)
-      var displayRows = [];   // data tampil (filtered by kelas + search)
-      var lastMeta    = null; // {source, cachedAt, fetchedIn}
-
-      // ----- Utility -----
-      function esc(s) {
-        if (s == null) return '';
-        return String(s)
-          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
-      }
-      function num(n) { return (Number(n) || 0).toLocaleString('id-ID'); }
-      function pill(cls, txt) {
-        return '<span class="pill ' + cls + '">' + esc(txt) + '</span>';
-      }
-      function uniqueSorted(arr) {
-        var seen = {}; var out = [];
-        for (var i = 0; i < arr.length; i++) {
-          var v = (arr[i] == null ? '' : String(arr[i])).trim();
-          if (v && !seen[v]) { seen[v] = true; out.push(v); }
+    // ====== Konfigurasi ======
+    // Tentukan URL web app secara dinamis.
+    // Bila dibuka dari domain script.google.com, pakai window.location.href
+    // (sudah mengandung /exec). Bila preview lokal, fallback ke konstanta.
+    var SCRIPT_URL = (function () {
+      try {
+        var u = window.location.href;
+        if (u.indexOf('script.google.com/macros') !== -1) {
+          // ambil sampai /exec
+          var idx = u.indexOf('/exec');
+          if (idx !== -1) return u.substring(0, idx + 5);
         }
-        out.sort(function (a, b) {
-          return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+      } catch (e) {}
+      // Ganti dengan URL web app Anda (digunakan bila dibuka dari preview.html)
+      return 'https://script.google.com/macros/s/AKfycbyI2eEXi8LLGiMZV0IVg1vOHGb8BHMMwnUCX-zL1getRBiezrV3kSN68IuVutYWLhhO/exec';
+    })();
+
+    // ====== Elemen DOM ======
+    var elTanggal   = document.getElementById('tanggalSelect');
+    var elTingkat   = document.getElementById('tingkatSelect');
+    var elKelas     = document.getElementById('kelasSelect');
+    var elSearch    = document.getElementById('searchInput');
+    var elTbody     = document.getElementById('tbody');
+    var elCards     = document.getElementById('cardList');
+    var elRowCount  = document.getElementById('rowCount');
+    var elPanel     = document.getElementById('panelTitle');
+    var elToast     = document.getElementById('toast');
+    var elRefresh   = document.getElementById('btnRefresh');
+    var elCacheStatus = document.getElementById('cacheStatus');
+    var elModeToggle  = document.getElementById('modeToggle');
+    var elTingkatPills = document.getElementById('tingkatPills');
+    var elBreakdown   = document.getElementById('breakdownGrid');
+    var elAutoRefresh = document.getElementById('autoRefreshChk');
+
+    var statRuang  = document.getElementById('statRuang');
+    var statSeh    = document.getElementById('statSeharusnya');
+    var statHadir  = document.getElementById('statHadir');
+    var statTH     = document.getElementById('statTidakHadir');
+    var statPerc   = document.getElementById('statPersen');
+    var statPercB  = document.getElementById('statPersenBig');
+
+    var elRekapMapel     = document.getElementById('rekapMapel');
+    var elRekapKelasSesi = document.getElementById('rekapKelasSesi');
+    var elRekapHari      = document.getElementById('rekapHari');
+    var elRekapTingkat   = document.getElementById('rekapTingkat');
+    var elBtnPdf         = document.getElementById('btnDownloadPdf');
+    var elFieldsSesi     = document.getElementById('rekapFieldsSesi');
+    var elFieldsHari     = document.getElementById('rekapFieldsHari');
+    var elFieldsTingkat  = document.getElementById('rekapFieldsTingkat');
+
+    // ====== State ======
+    var masterRows   = [];   // semua data dari server (sudah urut by ruang)
+    var displayRows  = [];   // data tampil (filtered by admin filters + search)
+    var lastMeta     = null; // {source, cachedAt, fetchedIn, etag}
+    var defaults     = { mapel: [], kelas: [], ruang: [], tingkat: ['7','8','9'] };
+    var uniqueDates  = [];
+    var uniqueMapel  = [];
+    var uniqueKelas  = [];
+    var autoRefreshTimer = null;
+
+    // ====== Utility ======
+    function esc(s) {
+      if (s == null) return '';
+      return String(s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+    function num(n) { return (Number(n) || 0).toLocaleString('id-ID'); }
+    function pill(cls, txt) {
+      return '<span class="pill ' + cls + '">' + esc(txt) + '</span>';
+    }
+    function showToast(msg, kind) {
+      elToast.textContent = msg;
+      elToast.className = 'toast show' + (kind ? ' ' + kind : '');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(function () {
+        elToast.className = 'toast' + (kind ? ' ' + kind : '');
+      }, 2600);
+    }
+    function timeAgo(ts) {
+      if (!ts) return '';
+      var diff = Date.now() - ts;
+      var s = Math.floor(diff / 1000);
+      if (s < 60) return s + 's lalu';
+      var m = Math.floor(s / 60);
+      if (m < 60) return m + 'm lalu';
+      var h = Math.floor(m / 60);
+      if (h < 24) return h + 'j lalu';
+      return Math.floor(h / 24) + 'h lalu';
+    }
+
+    // ====== Klasifikasi tingkat dari nama kelas ======
+    function kelasTingkat(kelas) {
+      if (!kelas) return '';
+      var s = String(kelas).trim().toUpperCase();
+      var m = s.match(/^([789])\s*[A-I]/);
+      if (m) return m[1];
+      var m2 = s.match(/([789])\s*[A-I]/);
+      if (m2) return m2[1];
+      return '';
+    }
+
+    // ====== Skeleton loader ======
+    function renderSkeleton() {
+      var sk = '<div class="skeleton-card">' +
+               '<div class="skeleton-line w-50"></div>' +
+               '<div class="skeleton-line w-70"></div>' +
+               '<div class="skeleton-line w-30"></div></div>';
+      var html = '';
+      for (var i = 0; i < 4; i++) html += sk;
+      elCards.innerHTML = html;
+      elTbody.innerHTML = '<tr><td colspan="15"><div class="state"><div class="spin"></div>Memuat data…</div></td></tr>';
+    }
+    function setLoadingState(msg) {
+      renderSkeleton();
+      elRowCount.textContent = msg || 'Memuat…';
+    }
+    function setError(msg) {
+      elTbody.innerHTML = '<tr><td colspan="15"><div class="state error">' + esc(msg) + '</div></td></tr>';
+      elCards.innerHTML = '<div class="state error">' + esc(msg) + '</div>';
+    }
+    function setEmpty(msg) {
+      elTbody.innerHTML = '<tr><td colspan="15"><div class="state empty"><div class="icon">&#128269;</div>' + esc(msg) + '</div></td></tr>';
+      elCards.innerHTML = '<div class="state empty"><div class="icon">&#128269;</div>' + esc(msg) + '</div>';
+    }
+
+    // ====== Summary ======
+    function computeSummary(rows) {
+      var s = 0, h = 0, t = 0;
+      var ruangSet = {};
+      for (var i = 0; i < rows.length; i++) {
+        s += toNum(rows[i].pesertaSeharusnya);
+        h += toNum(rows[i].pesertaHadir);
+        t += toNum(rows[i].pesertaTidakHadir);
+        var r = String(rows[i].ruang || '').trim();
+        if (r) ruangSet[r] = true;
+      }
+      return {
+        jumlahRuang       : Object.keys(ruangSet).length,
+        jumlahSesi        : rows.length,
+        pesertaSeharusnya : s,
+        pesertaHadir      : h,
+        pesertaTidakHadir : t,
+        persentaseHadir   : s > 0 ? Math.round((h / s) * 1000) / 10 : 0
+      };
+    }
+    function toNum(v) {
+      if (v == null || v === '') return 0;
+      var n = typeof v === 'number' ? v : Number(String(v).replace(/[^\d.-]/g, ''));
+      return isNaN(n) ? 0 : n;
+    }
+
+    // ====== Breakdown per tingkat ======
+    function computeBreakdown(rows) {
+      var out = { '7': { ruang: {}, s: 0, h: 0, t: 0, sesi: 0 },
+                  '8': { ruang: {}, s: 0, h: 0, t: 0, sesi: 0 },
+                  '9': { ruang: {}, s: 0, h: 0, t: 0, sesi: 0 },
+                  '_': { ruang: {}, s: 0, h: 0, t: 0, sesi: 0 } };
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        var t = kelasTingkat(r.kelas) || '_';
+        if (!out[t]) t = '_';
+        var rg = String(r.ruang || '').trim();
+        if (rg) out[t].ruang[rg] = true;
+        out[t].s += toNum(r.pesertaSeharusnya);
+        out[t].h += toNum(r.pesertaHadir);
+        out[t].t += toNum(r.pesertaTidakHadir);
+        out[t].sesi++;
+      }
+      return out;
+    }
+    function renderBreakdown(rows) {
+      var bd = computeBreakdown(rows);
+      var html = '';
+      var keys = ['7', '8', '9'];
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        var b = bd[k];
+        var persen = b.s > 0 ? Math.round((b.h / b.s) * 1000) / 10 : 0;
+        var nRuang = Object.keys(b.ruang).length;
+        var active = (elTingkat.value === k) ? ' active' : '';
+        html += '<div class="bd-card' + active + '" data-tingkat="' + k + '">' +
+                  '<div class="bd-head">' +
+                    '<span class="bd-title">Kelas ' + k + '</span>' +
+                    '<span class="bd-count">' + nRuang + ' ruang &middot; ' + b.sesi + ' sesi</span>' +
+                  '</div>' +
+                  '<div class="bd-stats">' +
+                    '<div class="bd-stat"><span class="n">' + num(nRuang) + '</span><span class="l">Ruang</span></div>' +
+                    '<div class="bd-stat"><span class="n">' + num(b.s) + '</span><span class="l">Sehar.</span></div>' +
+                    '<div class="bd-stat"><span class="n">' + num(b.h) + '</span><span class="l">Hadir</span></div>' +
+                  '</div>' +
+                  '<div class="bd-stat" style="margin-top:6px"><span class="l">Kehadiran: </span><span class="n" style="color:' + (persen >= 90 ? '#16a34a' : persen >= 75 ? '#d97706' : '#dc2626') + '">' + persen + '%</span></div>' +
+                '</div>';
+      }
+      elBreakdown.innerHTML = html;
+      // Klik kartu → set tingkat
+      elBreakdown.querySelectorAll('.bd-card').forEach(function (card) {
+        card.addEventListener('click', function () {
+          var t = card.getAttribute('data-tingkat');
+          elTingkat.value = t;
+          syncTingkatPills();
+          onFilterChange();
         });
-        return out;
+      });
+    }
+
+    // ====== Render: Table (desktop) ======
+    function renderTable(rows) {
+      if (!rows || rows.length === 0) { setEmpty('Tidak ada data untuk filter ini.'); return; }
+      var html = '';
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        var t = kelasTingkat(r.kelas);
+        html += '<tr>' +
+          '<td class="small-muted">' + (i + 1) + '</td>' +
+          '<td>' + pill('ruang', r.ruang || '-') + '</td>' +
+          '<td><strong>' + esc(r.mapel || '-') + '</strong></td>' +
+          '<td>' + esc(r.hariTanggal || '-') + '</td>' +
+          '<td>' + esc(r.pengawas || '-') + '</td>' +
+          '<td>' + pill('kelas', r.kelas || '-') + '</td>' +
+          '<td>' + (t ? pill('tingkat', 'Kelas ' + t) : '-') + '</td>' +
+          '<td style="text-align:center">' + pill('total', num(r.pesertaSeharusnya)) + '</td>' +
+          '<td style="text-align:center">' + pill('hadir', num(r.pesertaHadir)) + '</td>' +
+          '<td style="text-align:center">' + pill('absen', num(r.pesertaTidakHadir)) + '</td>' +
+          '<td class="nama-list">' + esc(r.namaTidakHadir || '-') + '</td>' +
+          '<td class="small-muted">' + esc(r.nomerTidakHadir || '-') + '</td>' +
+          '<td class="small-muted">' + esc(r.keterangan || '-') + '</td>' +
+          '<td class="small-muted">' + esc(r.timestamp || '-') + '</td>' +
+          '<td style="text-align:center"><button class="btn-pdf" data-row="' + i + '">PDF</button></td>' +
+          '</tr>';
       }
-      function showToast(msg, kind) {
-        elToast.textContent = msg;
-        elToast.className = 'toast show' + (kind ? ' ' + kind : '');
-        clearTimeout(showToast._t);
-        showToast._t = setTimeout(function () {
-          elToast.className = 'toast' + (kind ? ' ' + kind : '');
-        }, 2600);
+      elTbody.innerHTML = html;
+    }
+
+    // ====== Render: Cards (mobile) ======
+    function renderCards(rows) {
+      if (!rows || rows.length === 0) { setEmpty('Tidak ada data untuk filter ini.'); return; }
+      var html = '';
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        html += '<div class="card-row">' +
+          '<div class="cr-head">' +
+            '<span class="cr-title">' + esc(r.mapel || '-') + '</span>' +
+            '<span class="cr-ruang">' + esc(String(r.ruang || '-').toUpperCase()) + '</span>' +
+          '</div>' +
+          '<div class="cr-sub">' + esc(r.hariTanggal || '-') + '</div>' +
+          '<div class="cr-meta">' +
+            '<div><div class="lbl">Kelas</div><div class="val">' + esc(r.kelas || '-') + '</div></div>' +
+            '<div><div class="lbl">Pengawas</div><div class="val">' + esc(r.pengawas || '-') + '</div></div>' +
+          '</div>' +
+          '<div class="cr-stats">' +
+            '<div class="cr-stat s"><span class="n">' + num(r.pesertaSeharusnya) + '</span><span class="l">Sehar.</span></div>' +
+            '<div class="cr-stat h"><span class="n">' + num(r.pesertaHadir) + '</span><span class="l">Hadir</span></div>' +
+            '<div class="cr-stat t"><span class="n">' + num(r.pesertaTidakHadir) + '</span><span class="l">Tdk</span></div>' +
+          '</div>' +
+          ((r.namaTidakHadir || r.keterangan) ?
+            '<div class="cr-detail">' +
+              (r.namaTidakHadir ? '<span class="lbl">Tidak Hadir</span><div class="v">' + esc(r.namaTidakHadir) + '</div>' : '') +
+              (r.keterangan ? '<span class="lbl" style="margin-top:6px">Keterangan</span><div class="v">' + esc(r.keterangan) + '</div>' : '') +
+            '</div>' : '') +
+          '<div class="cr-actions"><button class="btn-pdf" data-row="' + i + '">Download PDF</button></div>' +
+        '</div>';
       }
-      function timeAgo(ts) {
-        if (!ts) return '';
-        var diff = Date.now() - ts;
-        var s = Math.floor(diff / 1000);
-        if (s < 60) return s + 's lalu';
-        var m = Math.floor(s / 60);
-        if (m < 60) return m + 'm lalu';
-        var h = Math.floor(m / 60);
-        if (h < 24) return h + 'j lalu';
-        return Math.floor(h / 24) + 'h lalu';
-      }
+      elCards.innerHTML = html;
+    }
 
-      // ----- Skeleton loader -----
-      function renderSkeleton() {
-        var sk = '<div class="skeleton-card">' +
-                 '<div class="skeleton-line w-50"></div>' +
-                 '<div class="skeleton-line w-70"></div>' +
-                 '<div class="skeleton-line w-30"></div></div>';
-        var html = '';
-        for (var i = 0; i < 4; i++) html += sk;
-        elCards.innerHTML = html;
-        elTbody.innerHTML = '<tr><td colspan="14"><div class="state"><div class="spin"></div>Memuat data…</div></td></tr>';
-      }
+    function renderRows(rows) {
+      renderTable(rows);
+      renderCards(rows);
+      elRowCount.textContent = rows.length + ' baris';
+    }
 
-      function setLoadingState(msg) {
-        renderSkeleton();
-        elRowCount.textContent = msg || 'Memuat…';
-      }
-      function setError(msg) {
-        elTbody.innerHTML = '<tr><td colspan="14"><div class="state error">' + esc(msg) + '</div></td></tr>';
-        elCards.innerHTML = '<div class="state error">' + esc(msg) + '</div>';
-      }
-      function setEmpty(msg) {
-        elTbody.innerHTML = '<tr><td colspan="14"><div class="state empty"><div class="icon">&#128269;</div>' + esc(msg) + '</div></td></tr>';
-        elCards.innerHTML = '<div class="state empty"><div class="icon">&#128269;</div>' + esc(msg) + '</div>';
-      }
+    function renderSummary(s) {
+      if (!s) return;
+      statRuang.textContent  = num(s.jumlahRuang);
+      statSeh.textContent    = num(s.pesertaSeharusnya);
+      statHadir.textContent  = num(s.pesertaHadir);
+      statTH.textContent     = num(s.pesertaTidakHadir);
+      var p = Number(s.persentaseHadir) || 0;
+      statPerc.textContent   = p + '% kehadiran';
+      statPercB.textContent  = p + '%';
+    }
 
-      // ----- Summary -----
-      function computeSummary(rows) {
-        var s = 0, h = 0, t = 0;
-        for (var i = 0; i < rows.length; i++) {
-          s += toNum(rows[i].pesertaSeharusnya);
-          h += toNum(rows[i].pesertaHadir);
-          t += toNum(rows[i].pesertaTidakHadir);
-        }
-        return {
-          jumlahRuang       : rows.length,
-          pesertaSeharusnya : s,
-          pesertaHadir      : h,
-          pesertaTidakHadir : t,
-          persentaseHadir   : s > 0 ? Math.round((h / s) * 1000) / 10 : 0
-        };
-      }
-      function toNum(v) {
-        if (v == null || v === '') return 0;
-        var n = typeof v === 'number' ? v : Number(String(v).replace(/[^\d.-]/g, ''));
-        return isNaN(n) ? 0 : n;
-      }
-
-      // ----- Render: Table (desktop) -----
-      function renderTable(rows) {
-        if (!rows || rows.length === 0) { setEmpty('Tidak ada data untuk filter ini.'); return; }
-        var html = '';
-        for (var i = 0; i < rows.length; i++) {
-          var r = rows[i];
-          html += '<tr>' +
-            '<td class="small-muted">' + (i + 1) + '</td>' +
-            '<td>' + pill('ruang', r.ruang || '-') + '</td>' +
-            '<td><strong>' + esc(r.mapel || '-') + '</strong></td>' +
-            '<td>' + esc(r.hariTanggal || '-') + '</td>' +
-            '<td>' + esc(r.pengawas || '-') + '</td>' +
-            '<td>' + pill('kelas', r.kelas || '-') + '</td>' +
-            '<td style="text-align:center">' + pill('total', num(r.pesertaSeharusnya)) + '</td>' +
-            '<td style="text-align:center">' + pill('hadir', num(r.pesertaHadir)) + '</td>' +
-            '<td style="text-align:center">' + pill('absen', num(r.pesertaTidakHadir)) + '</td>' +
-            '<td class="nama-list">' + esc(r.namaTidakHadir || '-') + '</td>' +
-            '<td class="small-muted">' + esc(r.nomerTidakHadir || '-') + '</td>' +
-            '<td class="small-muted">' + esc(r.keterangan || '-') + '</td>' +
-            '<td class="small-muted">' + esc(r.timestamp || '-') + '</td>' +
-            '<td style="text-align:center"><button class="btn-pdf" data-row="' + i + '">PDF</button></td>' +
-            '</tr>';
-        }
-        elTbody.innerHTML = html;
-      }
-
-      // ----- Render: Cards (mobile) -----
-      function renderCards(rows) {
-        if (!rows || rows.length === 0) { setEmpty('Tidak ada data untuk filter ini.'); return; }
-        var html = '';
-        for (var i = 0; i < rows.length; i++) {
-          var r = rows[i];
-          html += '<div class="card-row">' +
-            '<div class="cr-head">' +
-              '<span class="cr-title">' + esc(r.mapel || '-') + '</span>' +
-              '<span class="cr-ruang">' + esc(String(r.ruang || '-').toUpperCase()) + '</span>' +
-            '</div>' +
-            '<div class="cr-sub">' + esc(r.hariTanggal || '-') + '</div>' +
-            '<div class="cr-meta">' +
-              '<div><div class="lbl">Kelas</div><div class="val">' + esc(r.kelas || '-') + '</div></div>' +
-              '<div><div class="lbl">Pengawas</div><div class="val">' + esc(r.pengawas || '-') + '</div></div>' +
-            '</div>' +
-            '<div class="cr-stats">' +
-              '<div class="cr-stat s"><span class="n">' + num(r.pesertaSeharusnya) + '</span><span class="l">Sehar.</span></div>' +
-              '<div class="cr-stat h"><span class="n">' + num(r.pesertaHadir) + '</span><span class="l">Hadir</span></div>' +
-              '<div class="cr-stat t"><span class="n">' + num(r.pesertaTidakHadir) + '</span><span class="l">Tdk</span></div>' +
-            '</div>' +
-            ((r.namaTidakHadir || r.keterangan) ?
-              '<div class="cr-detail">' +
-                (r.namaTidakHadir ? '<span class="lbl">Tidak Hadir</span><div class="v">' + esc(r.namaTidakHadir) + '</div>' : '') +
-                (r.keterangan ? '<span class="lbl" style="margin-top:6px">Keterangan</span><div class="v">' + esc(r.keterangan) + '</div>' : '') +
-              '</div>' : '') +
-            '<div class="cr-actions"><button class="btn-pdf" data-row="' + i + '">Download PDF</button></div>' +
-          '</div>';
-        }
-        elCards.innerHTML = html;
-      }
-
-      function renderRows(rows) {
-        renderTable(rows);
-        renderCards(rows);
-        elRowCount.textContent = rows.length + ' baris';
-      }
-
-      function renderSummary(s) {
-        if (!s) return;
-        statRuang.textContent  = num(s.jumlahRuang);
-        statSeh.textContent    = num(s.pesertaSeharusnya);
-        statHadir.textContent  = num(s.pesertaHadir);
-        statTH.textContent     = num(s.pesertaTidakHadir);
-        var p = Number(s.persentaseHadir) || 0;
-        statPerc.textContent   = p + '% kehadiran';
-        statPercB.textContent  = p + '%';
-      }
-
-      // ----- Filter & display -----
-      function applyDisplayFilter() {
-        var kelas = elKelas.value || 'ALL';
-        var q = (elSearch.value || '').trim().toLowerCase();
-        var out = masterRows;
-        if (kelas && kelas !== 'ALL') {
-          out = out.filter(function (r) {
-            return String(r.kelas || '').trim() === kelas;
-          });
-        }
-        if (q) {
-          out = out.filter(function (r) {
-            var hay = [
-              r.timestamp, r.mapel, r.hariTanggal, r.pengawas,
-              r.ruang, r.kelas, r.namaTidakHadir, r.nomerTidakHadir,
-              r.keterangan
-            ].join(' ').toLowerCase();
-            return hay.indexOf(q) !== -1;
-          });
-        }
-        displayRows = out;
-        renderRows(displayRows);
-        renderSummary(computeSummary(displayRows));
-        elPanel.textContent = (kelas && kelas !== 'ALL')
-          ? ('Detail Data — Kelas ' + kelas)
-          : 'Detail Data — Semua Kelas (urut per Ruang)';
-      }
-
-      // ----- Populate dropdowns -----
-      function populateKelasDropdown(list) {
-        var html = '<option value="ALL">— Semua Kelas —</option>';
-        for (var i = 0; i < list.length; i++) {
-          html += '<option value="' + esc(list[i]) + '">' + esc(list[i]) + '</option>';
-        }
-        elKelas.innerHTML = html;
-        elKelas.disabled = false;
-        elRekapKelasSesi.innerHTML = html;
-        elRekapKelasSesi.disabled = false;
-      }
-
-      function populateRekapDropdowns() {
-        var mapelList = uniqueSorted(masterRows.map(function (r) { return r.mapel; }));
-        var hariList  = uniqueSorted(masterRows.map(function (r) { return r.hariTanggal; }));
-
-        var h1 = '';
-        if (mapelList.length === 0) {
-          h1 = '<option value="">— Tidak ada data —</option>';
-        } else {
-          for (var i = 0; i < mapelList.length; i++) {
-            h1 += '<option value="' + esc(mapelList[i]) + '">' + esc(mapelList[i]) + '</option>';
-          }
-        }
-        elRekapMapel.innerHTML = h1;
-        elRekapMapel.disabled = mapelList.length === 0;
-
-        var h2 = '';
-        if (hariList.length === 0) {
-          h2 = '<option value="">— Tidak ada data —</option>';
-        } else {
-          for (var j = 0; j < hariList.length; j++) {
-            h2 += '<option value="' + esc(hariList[j]) + '">' + esc(hariList[j]) + '</option>';
-          }
-        }
-        elRekapHari.innerHTML = h2;
-        elRekapHari.disabled = hariList.length === 0;
-
-        elBtnPdf.disabled = !(mapelList.length || hariList.length);
-      }
-
-      // ----- Cache status display -----
-      function updateCacheStatus(meta) {
-        lastMeta = meta || lastMeta;
-        if (!lastMeta) return;
-        var src = lastMeta.source === 'cache' ? 'cache' : 'live';
-        var sec = lastMeta.fetchedIn != null ? ' · ' + lastMeta.fetchedIn + 'ms' : '';
-        var ago = lastMeta.cachedAt ? ' · ' + timeAgo(lastMeta.cachedAt) : '';
-        elCacheStatus.textContent = (src === 'cache' ? 'dari cache' : 'langsung') + ago + sec;
-      }
-
-      // ----- PDF generation (jsPDF) -----
-      function ensureJsPDF() {
-        if (typeof window.jspdf === 'undefined' || !window.jspdf.jsPDF) {
-          throw new Error('Pustaka PDF belum siap. Muat ulang halaman lalu coba lagi.');
-        }
-      }
-
-      function generatePdf(rows, title, subtitle, fileName) {
-        ensureJsPDF();
-        if (!rows || rows.length === 0) {
-          showToast('Tidak ada data untuk direkap.', 'error');
-          return;
-        }
-        var jsPDF = window.jspdf.jsPDF;
-        var doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-
-        // Header band
-        doc.setFillColor(11, 36, 71);
-        doc.rect(0, 0, 297, 22, 'F');
-        doc.setTextColor(255, 255, 255);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(14);
-        doc.text(title, 14, 13);
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(9);
-        doc.text(subtitle, 14, 19);
-
-        // Ringkasan
-        var sum = computeSummary(rows);
-        doc.setTextColor(11, 36, 71);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(10);
-        doc.text('Ringkasan', 14, 32);
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(9);
-        doc.setTextColor(80);
-        var sumLines = [
-          'Jumlah Sesi/Ruang : ' + sum.jumlahRuang,
-          'Peserta Seharusnya: ' + sum.pesertaSeharusnya,
-          'Peserta Hadir     : ' + sum.pesertaHadir,
-          'Peserta Tidak Hadir: ' + sum.pesertaTidakHadir,
-          'Tingkat Kehadiran : ' + sum.persentaseHadir + '%'
-        ];
-        var y = 38;
-        for (var i = 0; i < sumLines.length; i++) {
-          doc.text(sumLines[i], 14, y);
-          y += 5;
-        }
-
-        // Detail table — data sudah urut by Ruang dari server
-        doc.autoTable({
-          startY: 68,
-          head: [['Ruang', 'Hari/Tanggal', 'Mata Pelajaran', 'Pengawas', 'Kelas',
-                  'Sehar.', 'Hadir', 'Tdk', 'Nama Peserta Tidak Hadir', 'Nomer', 'Keterangan']],
-          body: rows.map(function (r) {
-            return [
-              r.ruang || '-',
-              r.hariTanggal || '-',
-              r.mapel || '-',
-              r.pengawas || '-',
-              r.kelas || '-',
-              r.pesertaSeharusnya || 0,
-              r.pesertaHadir || 0,
-              r.pesertaTidakHadir || 0,
-              r.namaTidakHadir || '-',
-              r.nomerTidakHadir || '-',
-              r.keterangan || '-'
-            ];
-          }),
-          styles: { fontSize: 8, cellPadding: 2, overflow: 'linebreak' },
-          headStyles: { fillColor: [25, 55, 109], textColor: 255, fontSize: 8 },
-          alternateRowStyles: { fillColor: [245, 247, 250] },
-          columnStyles: {
-            0: { cellWidth: 16 },
-            1: { cellWidth: 28 },
-            2: { cellWidth: 28 },
-            3: { cellWidth: 28 },
-            4: { cellWidth: 18 },
-            5: { cellWidth: 11 },
-            6: { cellWidth: 11 },
-            7: { cellWidth: 9 },
-            8: { cellWidth: 55 },
-            9: { cellWidth: 25 },
-            10: { cellWidth: 28 }
-          },
-          margin: { left: 14, right: 14 }
+    // ====== Filter & display (client-side, di atas data server yang sudah ter-filter) ======
+    function applyDisplayFilter() {
+      var q = (elSearch.value || '').trim().toLowerCase();
+      var out = masterRows;
+      if (q) {
+        out = out.filter(function (r) {
+          var hay = [
+            r.timestamp, r.mapel, r.hariTanggal, r.pengawas,
+            r.ruang, r.kelas, r.namaTidakHadir, r.nomerTidakHadir,
+            r.keterangan
+          ].join(' ').toLowerCase();
+          return hay.indexOf(q) !== -1;
         });
+      }
+      displayRows = out;
+      renderRows(displayRows);
+      renderSummary(computeSummary(displayRows));
+      renderBreakdown(displayRows);
+      updatePanelTitle();
+    }
 
-        // Footer
-        var pageCount = doc.internal.getNumberOfPages();
-        var ts = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
-        for (var p = 1; p <= pageCount; p++) {
-          doc.setPage(p);
-          doc.setFontSize(7);
-          doc.setTextColor(150);
-          doc.text('Diunduh: ' + ts + '  |  Urut per Ruang  |  Read-only', 14, 203);
-          doc.text('Halaman ' + p + '/' + pageCount, 283, 203, { align: 'right' });
-        }
+    function updatePanelTitle() {
+      var t = elTanggal.value && elTanggal.value !== 'ALL' ? elTanggal.value : 'Semua Tanggal';
+      var k = elTingkat.value && elTingkat.value !== 'ALL' ? ('Kelas ' + elTingkat.value) : 'Semua Tingkat';
+      var s = elKelas.value && elKelas.value !== 'ALL' ? elKelas.value : '';
+      var mode = currentMode() === 'total' ? 'Total Ruang' : 'Per Sesi';
+      var title = mode + ' — ' + t + ' — ' + k + (s ? ' (' + s + ')' : '');
+      elPanel.textContent = title;
+    }
 
-        doc.save(fileName);
+    function currentMode() {
+      var btn = elModeToggle.querySelector('button.active');
+      return btn ? btn.getAttribute('data-mode') : 'total';
+    }
+
+    // ====== Populate dropdowns ======
+    function populateTanggalDropdown(list) {
+      var html = '<option value="ALL">— Semua Tanggal —</option>';
+      for (var i = 0; i < list.length; i++) {
+        html += '<option value="' + esc(list[i]) + '">' + esc(list[i]) + '</option>';
+      }
+      elTanggal.innerHTML = html;
+      elTanggal.disabled = false;
+      // Default: tanggal pertama (terbaru kalau di-sort desc, tertua kalau asc)
+      // Di server di-sort ascending, jadi ambil pertama = tertua. Lebih natural: ambil terbaru.
+      if (list.length > 0) {
+        elTanggal.value = list[list.length - 1];
+      }
+    }
+
+    function populateKelasSubDropdown() {
+      var tingkat = elTingkat.value;
+      var html = '<option value="ALL">— Semua Sub-Kelas —</option>';
+      var kelasList = (tingkat === 'ALL') ? defaults.kelas
+                    : defaults.kelas.filter(function (k) {
+                        return kelasTingkat(k) === tingkat;
+                      });
+      for (var i = 0; i < kelasList.length; i++) {
+        html += '<option value="' + esc(kelasList[i]) + '">' + esc(kelasList[i].toUpperCase()) + '</option>';
+      }
+      // Tambahkan kelas yang ada di data tapi tidak di default
+      var inData = uniqueKelas.filter(function (k) {
+        if (tingkat !== 'ALL' && kelasTingkat(k) !== tingkat) return false;
+        return defaults.kelas.indexOf(k.toLowerCase()) === -1 &&
+               defaults.kelas.indexOf(k.toUpperCase()) === -1;
+      });
+      for (var j = 0; j < inData.length; j++) {
+        html += '<option value="' + esc(inData[j]) + '">[baru] ' + esc(inData[j].toUpperCase()) + '</option>';
+      }
+      elKelas.innerHTML = html;
+      elKelas.disabled = false;
+    }
+
+    function populateRekapDropdowns() {
+      // Mapel: dari defaults + unique
+      var mapelList = defaults.mapel.slice();
+      for (var i = 0; i < uniqueMapel.length; i++) {
+        if (mapelList.indexOf(uniqueMapel[i]) === -1) mapelList.push(uniqueMapel[i]);
+      }
+      var h1 = '';
+      if (mapelList.length === 0) h1 = '<option value="">— Tidak ada data —</option>';
+      else for (var j = 0; j < mapelList.length; j++) h1 += '<option value="' + esc(mapelList[j]) + '">' + esc(mapelList[j]) + '</option>';
+      elRekapMapel.innerHTML = h1;
+      elRekapMapel.disabled = mapelList.length === 0;
+
+      // Kelas (untuk rekap sesi): semua kelas default + unik
+      var kelasAll = defaults.kelas.slice();
+      for (var k = 0; k < uniqueKelas.length; k++) {
+        var up = uniqueKelas[k].toUpperCase();
+        if (kelasAll.indexOf(up) === -1 && kelasAll.indexOf(uniqueKelas[k]) === -1) kelasAll.push(uniqueKelas[k]);
+      }
+      var h2 = '<option value="ALL">— Semua Kelas —</option>';
+      for (var m = 0; m < kelasAll.length; m++) h2 += '<option value="' + esc(kelasAll[m]) + '">' + esc(kelasAll[m].toUpperCase()) + '</option>';
+      elRekapKelasSesi.innerHTML = h2;
+      elRekapKelasSesi.disabled = false;
+
+      // Hari
+      var h3 = '';
+      if (uniqueDates.length === 0) h3 = '<option value="">— Tidak ada data —</option>';
+      else for (var n = 0; n < uniqueDates.length; n++) h3 += '<option value="' + esc(uniqueDates[n]) + '">' + esc(uniqueDates[n]) + '</option>';
+      elRekapHari.innerHTML = h3;
+      elRekapHari.disabled = uniqueDates.length === 0;
+
+      elBtnPdf.disabled = !(mapelList.length || uniqueDates.length);
+    }
+
+    // ====== Cache status display ======
+    function updateCacheStatus(meta) {
+      lastMeta = meta || lastMeta;
+      if (!lastMeta) return;
+      var src = lastMeta.source === 'cache' ? 'cache' : 'live';
+      var sec = lastMeta.fetchedIn != null ? ' · ' + lastMeta.fetchedIn + 'ms' : '';
+      var ago = lastMeta.cachedAt ? ' · ' + timeAgo(lastMeta.cachedAt) : '';
+      var etag = lastMeta.etag ? ' · ' + lastMeta.etag : '';
+      elCacheStatus.textContent = (src === 'cache' ? 'dari cache' : 'langsung') + ago + sec + etag;
+    }
+
+    // ====== PDF generation (jsPDF) ======
+    function ensureJsPDF() {
+      if (typeof window.jspdf === 'undefined' || !window.jspdf.jsPDF) {
+        throw new Error('Pustaka PDF belum siap. Muat ulang halaman lalu coba lagi.');
+      }
+    }
+
+    function generatePdf(rows, title, subtitle, fileName) {
+      ensureJsPDF();
+      if (!rows || rows.length === 0) {
+        showToast('Tidak ada data untuk direkap.', 'error');
+        return;
+      }
+      var jsPDF = window.jspdf.jsPDF;
+      var doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+
+      doc.setFillColor(11, 36, 71);
+      doc.rect(0, 0, 297, 22, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(14);
+      doc.text(title, 14, 13);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.text(subtitle, 14, 19);
+
+      var sum = computeSummary(rows);
+      doc.setTextColor(11, 36, 71);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.text('Ringkasan', 14, 32);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(80);
+      var sumLines = [
+        'Jumlah Ruang      : ' + sum.jumlahRuang,
+        'Jumlah Sesi       : ' + sum.jumlahSesi,
+        'Peserta Seharusnya: ' + sum.pesertaSeharusnya,
+        'Peserta Hadir     : ' + sum.pesertaHadir,
+        'Peserta Tidak Hadir: ' + sum.pesertaTidakHadir,
+        'Tingkat Kehadiran : ' + sum.persentaseHadir + '%'
+      ];
+      var y = 38;
+      for (var i = 0; i < sumLines.length; i++) {
+        doc.text(sumLines[i], 14, y);
+        y += 5;
       }
 
-      function sanitizeName(s) {
-        return String(s || '').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 40);
+      doc.autoTable({
+        startY: 72,
+        head: [['Ruang', 'Hari/Tanggal', 'Mata Pelajaran', 'Pengawas', 'Kelas',
+                'Sehar.', 'Hadir', 'Tdk', 'Nama Peserta Tidak Hadir', 'Nomer', 'Keterangan']],
+        body: rows.map(function (r) {
+          return [
+            r.ruang || '-',
+            r.hariTanggal || '-',
+            r.mapel || '-',
+            r.pengawas || '-',
+            r.kelas || '-',
+            r.pesertaSeharusnya || 0,
+            r.pesertaHadir || 0,
+            r.pesertaTidakHadir || 0,
+            r.namaTidakHadir || '-',
+            r.nomerTidakHadir || '-',
+            r.keterangan || '-'
+          ];
+        }),
+        styles: { fontSize: 8, cellPadding: 2, overflow: 'linebreak' },
+        headStyles: { fillColor: [25, 55, 109], textColor: 255, fontSize: 8 },
+        alternateRowStyles: { fillColor: [245, 247, 250] },
+        columnStyles: {
+          0: { cellWidth: 16 },
+          1: { cellWidth: 28 },
+          2: { cellWidth: 28 },
+          3: { cellWidth: 28 },
+          4: { cellWidth: 18 },
+          5: { cellWidth: 11 },
+          6: { cellWidth: 11 },
+          7: { cellWidth: 9 },
+          8: { cellWidth: 55 },
+          9: { cellWidth: 25 },
+          10: { cellWidth: 28 }
+        },
+        margin: { left: 14, right: 14 }
+      });
+
+      var pageCount = doc.internal.getNumberOfPages();
+      var ts = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
+      for (var p = 1; p <= pageCount; p++) {
+        doc.setPage(p);
+        doc.setFontSize(7);
+        doc.setTextColor(150);
+        doc.text('Diunduh: ' + ts + '  |  Urut per Ruang  |  Read-only', 14, 203);
+        doc.text('Halaman ' + p + '/' + pageCount, 283, 203, { align: 'right' });
       }
 
-      function downloadPdfPerSesi() {
-        var mapel = elRekapMapel.value;
-        var kelas = elRekapKelasSesi.value;
-        if (!mapel) { showToast('Pilih mata pelajaran dulu.', 'error'); return; }
-        var rows = masterRows.filter(function (r) {
-          if (String(r.mapel || '').trim() !== mapel) return false;
-          if (kelas && kelas !== 'ALL' &&
-              String(r.kelas || '').trim() !== kelas) return false;
-          return true;
-        });
-        var title = 'Rekap Sesi: ' + mapel;
-        var sub = 'Mata Pelajaran: ' + mapel +
-                  (kelas && kelas !== 'ALL' ? '  |  Kelas: ' + kelas : '  |  Semua Kelas') +
-                  '  |  Urut per Ruang';
-        var fn = 'rekap_sesi_' + sanitizeName(mapel) +
-                 (kelas && kelas !== 'ALL' ? '_' + sanitizeName(kelas) : '') + '.pdf';
-        try {
-          generatePdf(rows, title, sub, fn);
-          showToast('PDF berhasil dibuat: ' + fn, 'success');
-        } catch (e) {
-          showToast('Gagal buat PDF: ' + e.message, 'error');
-        }
+      doc.save(fileName);
+    }
+
+    function sanitizeName(s) {
+      return String(s || '').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 40);
+    }
+
+    function downloadPdfPerSesi() {
+      var mapel = elRekapMapel.value;
+      var kelas = elRekapKelasSesi.value;
+      if (!mapel) { showToast('Pilih mata pelajaran dulu.', 'error'); return; }
+      var rows = masterRows.filter(function (r) {
+        if (String(r.mapel || '').trim().toUpperCase() !== mapel.toUpperCase()) return false;
+        if (kelas && kelas !== 'ALL' &&
+            String(r.kelas || '').trim().toUpperCase() !== kelas.toUpperCase()) return false;
+        return true;
+      });
+      var title = 'Rekap Sesi: ' + mapel;
+      var sub = 'Mata Pelajaran: ' + mapel +
+                (kelas && kelas !== 'ALL' ? '  |  Kelas: ' + kelas : '  |  Semua Kelas') +
+                '  |  Urut per Ruang';
+      var fn = 'rekap_sesi_' + sanitizeName(mapel) +
+               (kelas && kelas !== 'ALL' ? '_' + sanitizeName(kelas) : '') + '.pdf';
+      try {
+        generatePdf(rows, title, sub, fn);
+        showToast('PDF berhasil dibuat: ' + fn, 'success');
+      } catch (e) {
+        showToast('Gagal buat PDF: ' + e.message, 'error');
       }
+    }
 
-      function downloadPdfPerHari() {
-        var hari = elRekapHari.value;
-        if (!hari) { showToast('Pilih hari/tanggal dulu.', 'error'); return; }
-        var rows = masterRows.filter(function (r) {
-          return String(r.hariTanggal || '').trim() === hari;
-        });
-        var title = 'Rekap Per Hari: ' + hari;
-        var sub = 'Hari/Tanggal: ' + hari + '  |  Semua Kelas & Mapel  |  Urut per Ruang';
-        var fn = 'rekap_hari_' + sanitizeName(hari) + '.pdf';
-        try {
-          generatePdf(rows, title, sub, fn);
-          showToast('PDF berhasil dibuat: ' + fn, 'success');
-        } catch (e) {
-          showToast('Gagal buat PDF: ' + e.message, 'error');
-        }
+    function downloadPdfPerHari() {
+      var hari = elRekapHari.value;
+      if (!hari) { showToast('Pilih hari/tanggal dulu.', 'error'); return; }
+      var rows = masterRows.filter(function (r) {
+        return String(r.hariTanggal || '').trim() === hari;
+      });
+      var title = 'Rekap Per Hari: ' + hari;
+      var sub = 'Hari/Tanggal: ' + hari + '  |  Semua Kelas & Mapel  |  Urut per Ruang';
+      var fn = 'rekap_hari_' + sanitizeName(hari) + '.pdf';
+      try {
+        generatePdf(rows, title, sub, fn);
+        showToast('PDF berhasil dibuat: ' + fn, 'success');
+      } catch (e) {
+        showToast('Gagal buat PDF: ' + e.message, 'error');
       }
+    }
 
-      function downloadPdfPerRow(idx) {
-        var r = displayRows[idx];
-        if (!r) { showToast('Data tidak ditemukan.', 'error'); return; }
-        var title = 'Rekap Sesi: ' + (r.mapel || '-');
-        var sub = 'Ruang: ' + (r.ruang || '-') +
-                  '  |  Kelas: ' + (r.kelas || '-') +
-                  '  |  Hari: ' + (r.hariTanggal || '-') +
-                  '  |  Pengawas: ' + (r.pengawas || '-');
-        var fn = 'rekap_ruang_' + sanitizeName(r.ruang) + '_' +
-                 sanitizeName(r.mapel) + '_' + sanitizeName(r.kelas) + '.pdf';
-        try {
-          generatePdf([r], title, sub, fn);
-          showToast('PDF berhasil dibuat.', 'success');
-        } catch (e) {
-          showToast('Gagal buat PDF: ' + e.message, 'error');
-        }
+    function downloadPdfPerTingkat() {
+      var t = elRekapTingkat.value;
+      if (!t) { showToast('Pilih tingkat dulu.', 'error'); return; }
+      var rows = masterRows.filter(function (r) {
+        return kelasTingkat(r.kelas) === t;
+      });
+      var title = 'Rekap Per Tingkat: Kelas ' + t;
+      var sub = 'Tingkat: Kelas ' + t + ' (A-I)  |  Semua Tanggal & Mapel  |  Urut per Ruang';
+      var fn = 'rekap_tingkat_' + t + '.pdf';
+      try {
+        generatePdf(rows, title, sub, fn);
+        showToast('PDF berhasil dibuat: ' + fn, 'success');
+      } catch (e) {
+        showToast('Gagal buat PDF: ' + e.message, 'error');
       }
+    }
 
-      // ----- Load data dari server -----
-      function loadData(forceRefresh) {
-        setLoadingState(forceRefresh ? 'Memuat ulang dari spreadsheet…' : 'Memuat data…');
-        elRefresh.classList.add('loading');
-        elRefresh.disabled = true;
+    function downloadPdfPerRow(idx) {
+      var r = displayRows[idx];
+      if (!r) { showToast('Data tidak ditemukan.', 'error'); return; }
+      var title = 'Rekap Sesi: ' + (r.mapel || '-');
+      var sub = 'Ruang: ' + (r.ruang || '-') +
+                '  |  Kelas: ' + (r.kelas || '-') +
+                '  |  Hari: ' + (r.hariTanggal || '-') +
+                '  |  Pengawas: ' + (r.pengawas || '-');
+      var fn = 'rekap_ruang_' + sanitizeName(r.ruang) + '_' +
+               sanitizeName(r.mapel) + '_' + sanitizeName(r.kelas) + '.pdf';
+      try {
+        generatePdf([r], title, sub, fn);
+        showToast('PDF berhasil dibuat.', 'success');
+      } catch (e) {
+        showToast('Gagal buat PDF: ' + e.message, 'error');
+      }
+    }
 
-        var t0 = Date.now();
-        google.script.run
-          .withSuccessHandler(function (res) {
-            elRefresh.classList.remove('loading');
-            elRefresh.disabled = false;
-            if (!res || !res.rows) {
-              setError('Data kosong atau format tidak dikenali.');
-              return;
-            }
-            masterRows = res.rows;
-            populateKelasDropdown(
-              uniqueSorted(masterRows.map(function (r) { return r.kelas; }))
-            );
+    // ====== Load data via fetch (async, JSON) ======
+    function fetchData(opts) {
+      opts = opts || {};
+      var params = ['mode=data'];
+      // Tambah filter server-side hanya bila sudah dipilih user (bukan init)
+      if (!opts.initial) {
+        if (elTanggal.value && elTanggal.value !== 'ALL') params.push('tanggal=' + encodeURIComponent(elTanggal.value));
+        if (elTingkat.value && elTingkat.value !== 'ALL') params.push('tingkat=' + encodeURIComponent(elTingkat.value));
+        if (elKelas.value && elKelas.value !== 'ALL')     params.push('kelas='   + encodeURIComponent(elKelas.value));
+      }
+      if (opts.force) params.push('force=1');
+      params.push('ts=' + Date.now()); // cache-busting
+
+      var url = SCRIPT_URL + '?' + params.join('&');
+
+      setLoadingState(opts.force ? 'Memuat ulang dari spreadsheet…' : 'Memuat data…');
+      elRefresh.classList.add('loading');
+      elRefresh.disabled = true;
+
+      var t0 = Date.now();
+      fetch(url, { method: 'GET', redirect: 'follow' })
+        .then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.json();
+        })
+        .then(function (data) {
+          elRefresh.classList.remove('loading');
+          elRefresh.disabled = false;
+          if (!data || !data.ok) throw new Error('Format respons tidak dikenali');
+
+          // Pakai default + unik dari server
+          defaults    = data.defaults || defaults;
+          uniqueDates = data.uniqueDates || [];
+          uniqueMapel = data.uniqueMapel || [];
+          uniqueKelas = data.uniqueKelas || [];
+
+          // Pada init: ambil SEMUA data (tanpa filter) supaya dropdown lengkap
+          // Saat user pilih filter: data sudah ter-filter di server, tapi masterRows
+          // perlu semua data untuk rekap PDF → kita selalu fetch ALL lalu filter di client.
+          // Untuk performa: bila filter dipilih, kita tetap simpan rows terfilter sebagai masterRows.
+          // Tapi untuk rekap PDF, kita perlu ALL data → lakukan fetch ulang tanpa filter bila perlu.
+          // Solusi: simpan rows sebagai masterRows. Untuk rekap, gunakan masterRows yang ada.
+          // Trade-off: rekap hanya berlaku pada data yang sudah ter-filter.
+          // Untuk dapat ALL data, kita bisa simpan allRows pada fetch pertama (initial).
+          if (opts.initial) {
+            // Simpan semua data untuk rekap
+            masterRows = data.rows || [];
+            // Populate dropdowns
+            populateTanggalDropdown(uniqueDates);
+            populateKelasSubDropdown();
             populateRekapDropdowns();
-            applyDisplayFilter();
-            updateCacheStatus({
-              source   : res.source,
-              cachedAt : res.cachedAt,
-              fetchedIn: res.fetchedIn || (Date.now() - t0)
-            });
-            var secs = ((Date.now() - t0) / 1000).toFixed(1);
-            showToast('Data dimuat (' + secs + 's' +
-                      (res.source === 'cache' ? ', dari cache' : ', dari spreadsheet') + ')',
-                      'success');
-          })
-          .withFailureHandler(function (err) {
-            elRefresh.classList.remove('loading');
-            elRefresh.disabled = false;
+            // Setelah dropdown siap, terapkan default filter (tanggal terbaru)
+            // lalu fetch ulang dengan filter (atau filter di client)
+            applyServerFiltersToClient(data);
+          } else {
+            // Bila bukan init, mungkin data sudah ter-filter server-side
+            // → simpan sebagai masterRows untuk display
+            masterRows = data.rows || [];
+            applyServerFiltersToClient(data);
+          }
+
+          applyDisplayFilter();
+          updateCacheStatus({
+            source   : data.source,
+            cachedAt : data.cachedAt,
+            fetchedIn: data.fetchedIn || (Date.now() - t0),
+            etag     : data.etag
+          });
+          var secs = ((Date.now() - t0) / 1000).toFixed(1);
+          showToast('Data dimuat (' + secs + 's' +
+                    (data.source === 'cache' ? ', dari cache' : ', dari spreadsheet') + ')',
+                    'success');
+        })
+        .catch(function (err) {
+          elRefresh.classList.remove('loading');
+          elRefresh.disabled = false;
+          // Fallback: coba google.script.run bila fetch gagal
+          if (typeof google !== 'undefined' && google.script && google.script.run) {
+            fallbackToGoogleScriptRun(opts);
+          } else {
             setError('Gagal memuat data: ' + (err && err.message ? err.message : err));
             showToast('Gagal memuat data', 'error');
-          })
-          [forceRefresh ? 'refreshCache' : 'getData']('ALL');
-      }
-
-      // ----- Event handlers -----
-      elKelas.addEventListener('change', function () {
-        applyDisplayFilter();
-      });
-
-      var tSearch;
-      elSearch.addEventListener('input', function () {
-        clearTimeout(tSearch);
-        tSearch = setTimeout(applyDisplayFilter, 180);
-      });
-
-      elRefresh.addEventListener('click', function () {
-        loadData(true);
-      });
-
-      // Rekap mode toggle
-      var radios = document.querySelectorAll('input[name="rekapMode"]');
-      radios.forEach(function (r) {
-        r.addEventListener('change', function () {
-          var mode = document.querySelector('input[name="rekapMode"]:checked').value;
-          if (mode === 'sesi') {
-            elFieldsSesi.style.display = '';
-            elFieldsHari.style.display = 'none';
-          } else {
-            elFieldsSesi.style.display = 'none';
-            elFieldsHari.style.display = '';
           }
-          document.querySelectorAll('#rekapMode label').forEach(function (lbl) {
-            var inp = lbl.querySelector('input');
-            lbl.classList.toggle('active', inp && inp.checked);
+        });
+    }
+
+    // Fallback bila fetch() gagal (mis. CORS saat preview)
+    function fallbackToGoogleScriptRun(opts) {
+      if (typeof google === 'undefined' || !google.script || !google.script.run) {
+        setError('Tidak dapat terhubung ke server (fetch & google.script.run tidak tersedia).');
+        return;
+      }
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (!res || !res.rows) { setError('Data kosong.'); return; }
+          masterRows = res.rows;
+          defaults = res.defaults || defaults;
+          uniqueDates = (function () {
+            var s = {}; var o = [];
+            for (var i = 0; i < masterRows.length; i++) {
+              var v = String(masterRows[i].hariTanggal || '').trim();
+              if (v && !s[v]) { s[v] = true; o.push(v); }
+            }
+            o.sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); });
+            return o;
+          })();
+          uniqueMapel = defaults.mapel.slice();
+          uniqueKelas = defaults.kelas.slice();
+          populateTanggalDropdown(uniqueDates);
+          populateKelasSubDropdown();
+          populateRekapDropdowns();
+          applyDisplayFilter();
+          updateCacheStatus({
+            source: res.source, cachedAt: res.cachedAt,
+            fetchedIn: res.fetchedIn, etag: res.etag
           });
+          showToast('Data dimuat via google.script.run', 'success');
+        })
+        .withFailureHandler(function (err) {
+          setError('Gagal memuat data: ' + (err && err.message ? err.message : err));
+        })
+        [opts && opts.force ? 'refreshCache' : 'getData']('ALL');
+    }
+
+    // Tidak ada filter client-side khusus dari server response (data sudah difilter),
+    // tapi dropdown & summary perlu di-update.
+    function applyServerFiltersToClient(data) {
+      // Kosong — filter display dilakukan di applyDisplayFilter via search.
+      // Filter tanggal/tingkat/kelas sudah diterapkan server-side.
+    }
+
+    function onFilterChange() {
+      // Saat admin filter berubah, fetch ulang dengan filter server-side (lebih cepat)
+      // Tapi bila tidak ada filter sama sekali, fetch ALL.
+      fetchData({ initial: false });
+    }
+
+    // ====== Auto-refresh (real-time) ======
+    function setupAutoRefresh() {
+      if (autoRefreshTimer) { clearInterval(autoRefreshTimer); autoRefreshTimer = null; }
+      if (elAutoRefresh.checked) {
+        autoRefreshTimer = setInterval(function () {
+          // Silent refresh (tanpa loading state berat)
+          fetchData({ initial: false, silent: true });
+        }, 60000); // 60 detik
+      }
+    }
+
+    // ====== Sync tingkat select & pills ======
+    function syncTingkatPills() {
+      var v = elTingkat.value;
+      elTingkatPills.querySelectorAll('.pill-btn').forEach(function (btn) {
+        btn.classList.toggle('active', btn.getAttribute('data-tingkat') === v);
+      });
+    }
+
+    // ====== Event handlers ======
+    elTanggal.addEventListener('change', onFilterChange);
+    elTingkat.addEventListener('change', function () {
+      syncTingkatPills();
+      populateKelasSubDropdown();
+      elKelas.value = 'ALL';
+      onFilterChange();
+    });
+    elKelas.addEventListener('change', onFilterChange);
+
+    elTingkatPills.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('.pill-btn');
+      if (!btn) return;
+      elTingkat.value = btn.getAttribute('data-tingkat');
+      syncTingkatPills();
+      populateKelasSubDropdown();
+      elKelas.value = 'ALL';
+      onFilterChange();
+    });
+
+    elModeToggle.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('button[data-mode]');
+      if (!btn) return;
+      elModeToggle.querySelectorAll('button').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      // Mode "total" → sembunyikan breakdown? tidak, biarkan saja.
+      // Perbedaan utama: mode "total" menampilkan semua ruang walau kelas tak dipilih.
+      applyDisplayFilter();
+    });
+
+    var tSearch;
+    elSearch.addEventListener('input', function () {
+      clearTimeout(tSearch);
+      tSearch = setTimeout(applyDisplayFilter, 180);
+    });
+
+    elRefresh.addEventListener('click', function () {
+      fetchData({ initial: true, force: true });
+    });
+
+    elAutoRefresh.addEventListener('change', setupAutoRefresh);
+
+    // Rekap mode toggle
+    var radios = document.querySelectorAll('input[name="rekapMode"]');
+    radios.forEach(function (r) {
+      r.addEventListener('change', function () {
+        var mode = document.querySelector('input[name="rekapMode"]:checked').value;
+        elFieldsSesi.style.display    = (mode === 'sesi')    ? '' : 'none';
+        elFieldsHari.style.display    = (mode === 'hari')    ? '' : 'none';
+        elFieldsTingkat.style.display = (mode === 'tingkat') ? '' : 'none';
+        document.querySelectorAll('#rekapMode label').forEach(function (lbl) {
+          var inp = lbl.querySelector('input');
+          lbl.classList.toggle('active', inp && inp.checked);
         });
       });
+    });
 
-      elBtnPdf.addEventListener('click', function () {
-        var mode = document.querySelector('input[name="rekapMode"]:checked').value;
-        if (mode === 'sesi') downloadPdfPerSesi();
-        else downloadPdfPerHari();
-      });
+    elBtnPdf.addEventListener('click', function () {
+      var mode = document.querySelector('input[name="rekapMode"]:checked').value;
+      if (mode === 'sesi')         downloadPdfPerSesi();
+      else if (mode === 'hari')    downloadPdfPerHari();
+      else if (mode === 'tingkat') downloadPdfPerTingkat();
+    });
 
-      // Per-row PDF button (event delegation, both tbody & cards)
-      function handlePdfClick(ev) {
-        var t = ev.target;
-        if (t && t.classList && t.classList.contains('btn-pdf')) {
-          var idx = parseInt(t.getAttribute('data-row'), 10);
-          if (!isNaN(idx)) downloadPdfPerRow(idx);
-        }
+    // Per-row PDF (event delegation)
+    function handlePdfClick(ev) {
+      var t = ev.target;
+      if (t && t.classList && t.classList.contains('btn-pdf')) {
+        var idx = parseInt(t.getAttribute('data-row'), 10);
+        if (!isNaN(idx)) downloadPdfPerRow(idx);
       }
-      elTbody.addEventListener('click', handlePdfClick);
-      elCards.addEventListener('click', handlePdfClick);
+    }
+    elTbody.addEventListener('click', handlePdfClick);
+    elCards.addEventListener('click', handlePdfClick);
 
-      // ----- Init -----
-      elSearch.disabled = false;
-      loadData(false);
-      // Refresh cache status periodically
-      setInterval(function () { updateCacheStatus(lastMeta); }, 30000);
+    // ====== Init ======
+    elSearch.disabled = false;
+    fetchData({ initial: true });
+    setupAutoRefresh();
+    // Refresh cache status setiap 30 detik
+    setInterval(function () { updateCacheStatus(lastMeta); }, 30000);
 
-    })();
+  })();
   </script>
 
 </body>
