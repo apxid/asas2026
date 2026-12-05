@@ -1,4 +1,4 @@
-# Aplikasi Pembaca Data Pengawasan Ujian — Versi 2.2
+# Aplikasi Pembaca Data Pengawasan Ujian — Versi 2.3
 
 Aplikasi web **read-only** berbasis Google Apps Script untuk mempermudah panitia
 membaca data kehadiran peserta ujian dari spreadsheet pusat. Versi 2.2 membawa
@@ -6,6 +6,21 @@ membaca data kehadiran peserta ujian dari spreadsheet pusat. Versi 2.2 membawa
 Fokus Kelas & Data Tabel per Kelas**, dan **PDF Per Hari multi-sesi** dengan
 **tampilan premium** (biru dongker SMP, kuning OSIS, hijau #46 Valentino Rossi,
 abu-netral).
+
+> Yang baru di v2.3:
+> - **Tampilan dashboard dirapikan**: dihapus panel Filter Admin (Tanggal &
+>   Kelas), kartu Statistik (Jumlah Ruang / Peserta / Kehadiran), Ringkasan
+>   per Tingkat, dan Data Tabel per Kelas.
+> - **Toolbar baru di panel Data**: filter **Tanggal** + **Mata Pelajaran** +
+>   **Urutkan** (Ruang/Mapel/Kelas) + **Grup Tampilan** (Per Mapel / Rata).
+>   Semua filter berjalan lokal (tanpa reload).
+> - **Tampilan "Per Mapel"** menyerupai PDF: tiap mapel jadi satu bagian
+>   dengan header biru + tabel (Kelas, Ruang, Hari, Pengawas, Sehar., Hadir,
+>   Tdk, Nama Peserta Tidak Hadir, Nomer, Keterangan) + tombol PDF per baris.
+> - **Blok "Ringkasan" dihapus dari semua PDF** (Sesi / Hari / Tingkat) —
+>   sekarang header langsung diikuti tabel. Format tetap HVS F4 Landscape
+>   (33 × 21 cm).
+> - Menu **Fokus Kelas** & **Rekap PDF** tetap dipertahankan.
 
 > Yang baru di v2.2:
 > - **Kontrol "Urutkan Berdasarkan"**: Ruang (R1–R27, **default**), Mata
