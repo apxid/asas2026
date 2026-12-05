@@ -647,6 +647,21 @@
     }
     .data-toolbar select:focus { outline: 2px solid var(--navy-500); outline-offset: -1px; }
     .data-toolbar .mode-toggle { flex-wrap: wrap; }
+    .data-toolbar .field-action { justify-content: flex-end; }
+    .data-toolbar .field-action .btn {
+      padding: 9px 16px; font-size: 13px; font-weight: 800;
+      white-space: nowrap;
+    }
+    .data-toolbar .field-action .btn.loading {
+      opacity: .7; pointer-events: none;
+    }
+    .data-toolbar .field-action .btn.loading::before {
+      content: ''; display: inline-block; width: 12px; height: 12px;
+      margin-right: 6px; border: 2px solid #fff; border-top-color: transparent;
+      border-radius: 50%; vertical-align: -2px;
+      animation: btnspin .8s linear infinite;
+    }
+    @keyframes btnspin { to { transform: rotate(360deg); } }
 
     /* Tampilan grouped-by-mapel (menyerupai layout PDF multi-section) */
     .data-grouped { padding: 14px; }
@@ -1154,6 +1169,12 @@
             <button type="button" data-group="flat">Rata (Tabel)</button>
           </div>
         </div>
+        <div class="field field-action">
+          <label>&nbsp;</label>
+          <button type="button" id="btnLoadData" class="btn btn-primary">
+            &#128260; Muat Data
+          </button>
+        </div>
       </div>
 
       <!-- Tampilan grouped-by-mapel (mirip PDF) -->
@@ -1255,6 +1276,7 @@
     var elCacheStatus = document.getElementById('cacheStatus');
     var elSortToggle  = document.getElementById('sortToggle');
     var elGroupToggle = document.getElementById('groupToggle');
+    var elBtnLoadData = document.getElementById('btnLoadData');
     var elAutoRefresh = document.getElementById('autoRefreshChk');
 
     // Toolbar lokal panel Data (Tanggal + Mapel + Grup)
@@ -2308,11 +2330,42 @@
       }
     }
 
+    /** Normalisasi nilai HARI, TANGGAL ke 'YYYY-MM-DD' (paritas _normTanggal_ server). */
+    var _BULAN_ID_ = {
+      'JANUARI':1,'FEBRUARI':2,'MARET':3,'APRIL':4,'MEI':5,'JUNI':6,
+      'JULI':7,'AGUSTUS':8,'SEPTEMBER':9,'OKTOBER':10,'NOVEMBER':11,'DESEMBER':12,
+      'JAN':1,'FEB':2,'MAR':3,'APR':4,'MEI':5,'JUN':6,'JULI':7,'JUL':7,'AGU':8,'AGUST':8,
+      'SEP':9,'OKT':10,'NOV':11,'DES':12
+    };
     function normTanggal(v) {
-      if (!v) return '';
+      if (v == null) return '';
       var s = String(v).trim();
-      var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-      if (m) return m[1] + '-' + m[2] + '-' + m[3];
+      if (!s) return '';
+      // ISO yyyy-mm-dd (mungkin ada waktu di belakang)
+      var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (m) {
+        var yy = m[1];
+        var mm = String(m[2]).length < 2 ? '0' + m[2] : m[2];
+        var dd = String(m[3]).length < 2 ? '0' + m[3] : m[3];
+        return yy + '-' + mm + '-' + dd;
+      }
+      // "Senin, 5 Desember 2026" atau "5 Desember 2026" atau "5 Des 2026"
+      m = s.match(/(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
+      if (m) {
+        var dd = String(m[1]).length < 2 ? '0' + m[1] : m[1];
+        var mo = _BULAN_ID_[m[2].toUpperCase()];
+        if (mo) {
+          var mmS = String(mo).length < 2 ? '0' + mo : '' + mo;
+          return m[3] + '-' + mmS + '-' + dd;
+        }
+      }
+      // "5/12/2026" atau "5-12-2026"
+      m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (m) {
+        var dd2 = String(m[1]).length < 2 ? '0' + m[1] : m[1];
+        var mm2 = String(m[2]).length < 2 ? '0' + m[2] : m[2];
+        return m[3] + '-' + mm2 + '-' + dd2;
+      }
       return s;
     }
 
@@ -2510,6 +2563,7 @@
                       (data.source === 'cache' ? ', dari cache' : ', dari spreadsheet') + ')',
                       'success');
           }
+          if (typeof opts.done === 'function') opts.done();
         })
         .catch(function (err) {
           elRefresh.classList.remove('loading');
@@ -2536,7 +2590,7 @@
           uniqueDates = (function () {
             var s = {}; var o = [];
             for (var i = 0; i < masterRows.length; i++) {
-              var v = String(masterRows[i].hariTanggal || '').trim();
+              var v = normTanggal(masterRows[i].hariTanggal);
               if (v && !s[v]) { s[v] = true; o.push(v); }
             }
             o.sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); });
@@ -2555,6 +2609,7 @@
             fetchedIn: res.fetchedIn, etag: res.etag
           });
           showToast('Data dimuat via google.script.run', 'success');
+          if (typeof opts.done === 'function') opts.done();
         })
         .withFailureHandler(function (err) {
           setError('Gagal memuat data: ' + (err && err.message ? err.message : err));
@@ -2592,6 +2647,27 @@
       elGroupToggle.querySelectorAll('button').forEach(function (b) { b.classList.remove('active'); });
       btn.classList.add('active');
       applyDisplayFilter();
+    });
+
+    // Tombol "Muat Data": ambil ulang dari spreadsheet (force refresh),
+    // lalu terapkan filter Tanggal + Mapel yang sedang dipilih.
+    elBtnLoadData.addEventListener('click', function () {
+      var tgl = elDataTanggal.value;
+      var mpl = elDataMapel.value;
+      elBtnLoadData.disabled = true;
+      elBtnLoadData.classList.add('loading');
+      fetchData({
+        initial: true, force: true,
+        done: function () {
+          elBtnLoadData.disabled = false;
+          elBtnLoadData.classList.remove('loading');
+          // Pulihkan pilihan filter pengguna (fetchData initial me-reset dropdown)
+          if (tgl && elDataTanggal.querySelector('option[value="' + tgl + '"]')) elDataTanggal.value = tgl;
+          if (mpl && elDataMapel.querySelector('option[value="' + mpl + '"]')) elDataMapel.value = mpl;
+          applyDisplayFilter();
+          showToast('Data berhasil dimuat ulang dari spreadsheet.', 'success');
+        }
+      });
     });
 
     var tSearch;

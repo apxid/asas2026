@@ -1,4 +1,4 @@
-# Aplikasi Pembaca Data Pengawasan Ujian — Versi 2.3
+# Aplikasi Pembaca Data Pengawasan Ujian — Versi 2.4
 
 Aplikasi web **read-only** berbasis Google Apps Script untuk mempermudah panitia
 membaca data kehadiran peserta ujian dari spreadsheet pusat. Versi 2.2 membawa
@@ -6,6 +6,18 @@ membaca data kehadiran peserta ujian dari spreadsheet pusat. Versi 2.2 membawa
 Fokus Kelas & Data Tabel per Kelas**, dan **PDF Per Hari multi-sesi** dengan
 **tampilan premium** (biru dongker SMP, kuning OSIS, hijau #46 Valentino Rossi,
 abu-netral).
+
+> Yang baru di v2.4:
+> - **Tombol "Muat Data"** di toolbar Detail Data: ambil ulang data dari
+>   spreadsheet (force refresh) lalu otomatis menerapkan filter Tanggal +
+>   Mapel yang sedang dipilih. Memperbaiki masalah panel kosong walau title
+>   berubah ("Detail Data — 2026-12-05 — IPS — Urut: R1–R27").
+> - **Perbaikan pencocokan tanggal**: fungsi `normTanggal` kini menangani
+>   format "5 Desember 2026", "Sabtu, 5 Des 2026", "5/12/2026", dan
+>   "2026-12-05 08:00:00" — bukan hanya ISO murni. Memperbaiki:
+>   (1) filter Tanggal di panel Detail Data yang sebelumnya tidak menemukan
+>   baris, dan (2) **Download PDF per Hari** yang tadinya tidak mengunduh
+>   karena filter tanggal gagal mencocokkan baris.
 
 > Yang baru di v2.3:
 > - **Tampilan dashboard dirapikan**: dihapus panel Filter Admin (Tanggal &
