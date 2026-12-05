@@ -1,10 +1,22 @@
-# Aplikasi Pembaca Data Pengawasan Ujian — Versi 2.1
+# Aplikasi Pembaca Data Pengawasan Ujian — Versi 2.2
 
 Aplikasi web **read-only** berbasis Google Apps Script untuk mempermudah panitia
-membaca data kehadiran peserta ujian dari spreadsheet pusat. Versi 2.1 membawa
-**jadwal ujian adaptif**, **rekap absensi terurut per kelas (7a–9i)**, dan
-**tampilan premium** dengan palet warna biru dongker SMP, kuning OSIS, hijau
-muda #46 Valentino Rossi, serta abu-netral.
+membaca data kehadiran peserta ujian dari spreadsheet pusat. Versi 2.2 membawa
+**jadwal ujian adaptif**, **rekap absensi terurut per kelas (7a–9i)**, **menu
+Fokus Kelas & Data Tabel per Kelas**, dan **PDF Per Hari multi-sesi** dengan
+**tampilan premium** (biru dongker SMP, kuning OSIS, hijau #46 Valentino Rossi,
+abu-netral).
+
+> Yang baru di v2.2:
+> - **Filter tanggal "12 Mei 2026" disembunyikan** dari dropdown Tanggal dan
+>   dropdown Rekap Per Hari (tanggal dummy/salah input tidak bisa dipilih).
+> - **Menu Fokus Kelas**: menampilkan sesi yang keterangannya **bukan NIHIL**
+>   (ada catatan absensi). Klik kartu untuk download PDF sesi tersebut.
+> - **Menu Data Tabel per Kelas**: rekap absensi dikelompokkan per kelas
+>   (7A–7I, 8A–8I, 9A–9I) dengan ringkasan sesi per sub-kelas.
+> - **PDF Per Hari multi-sesi**: tiap mapel dijadikan bagian terpisah berurutan
+>   sesuai jadwal. Contoh 5 Desember 2026 → bagian 1 IPS, bagian 2 BAHASA JAWA.
+> - Sintaks & semua fitur sudah divalidasi.
 
 > Yang baru di v2.1:
 > - **Jadwal Ujian adaptif**: sesi yang sedang berlangsung otomatis
