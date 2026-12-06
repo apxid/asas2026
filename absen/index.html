@@ -747,7 +747,6 @@
     }
     .susulan-preview { margin-top: 14px; }
     .susulan-preview .table-wrap { max-height: 480px; overflow: auto; }
-    .susulan-preview table { min-width: 980px; font-size: 12px; }
 
     /* ============ FOOTER ============ */
     .app-footer {
@@ -850,6 +849,18 @@
 
     .small-muted { font-size: 11px; color: var(--muted); }
     .nama-list   { white-space: pre-line; line-height: 1.45; }
+
+    /* Tabel pratinjau susulan: all-border (grid penuh) */
+    .susulan-preview table { min-width: 980px; font-size: 12px; }
+    .susulan-preview thead th {
+      border: 1px solid #0b2447; background: #0b2447; color: #fff;
+    }
+    .susulan-preview tbody td {
+      border: 1px solid #cbd5e1; color: #000;
+      vertical-align: middle;
+    }
+    .susulan-preview tbody tr:nth-child(even) td { background: #f8fafc; }
+    .susulan-preview tbody tr:hover td { background: #eef2ff; }
 
     /* ============ MOBILE CARD VIEW ============ */
     .cards { display: none; padding: 8px; }
@@ -1760,9 +1771,12 @@
 
     // ====== Fokus Kelas: kelas dengan keterangan BUKAN "NIHIL" ======
     function isNihil(s) {
-      if (!s) return true;
+      if (s == null) return true;
       var v = String(s).trim().toUpperCase();
-      return v === '' || v === 'NIHIL' || v === '-' || v === '—';
+      if (v === '') return true;
+      // Angka nol (0, 0,0, 00, dll.) dianggap tidak ada yang tidak hadir
+      if (/^0+[.,]?0*$/.test(v)) return true;
+      return v === 'NIHIL' || v === '-' || v === '—' || v === 'TIDAK ADA' || v === 'KOSONG';
     }
     function renderFocusKelas(rows) {
       var body = document.getElementById('focusKelasBody');
@@ -2520,10 +2534,15 @@
         if (mapel && mapel !== 'ALL') {
           if (String(r.mapel || '').trim().toUpperCase() !== String(mapel).trim().toUpperCase()) return false;
         }
-        // Harus ada yang tidak hadir (jumlah > 0 ATAU ada nama)
-        var th = parseInt(r.pesertaTidakHadir, 10) || 0;
-        var nm = String(r.namaTidakHadir || '').trim();
-        return th > 0 || (nm && !isNihil(nm));
+        // KUNCI: masuk daftar susulan HANYA bila kolom "Nama Peserta Tidak
+        // Hadir" berisi data nyata (ada nama). Bila isinya 0 / - / NIHIL /
+        // kosong / tanpa simbol → SEMUA peserta berangkat, BUKAN susulan.
+        var nm = String(r.namaTidakHadir || '');
+        if (isNihil(nm)) return false;
+        // Pastikan ada karakter selain spasi/angka-nol/simbol penanda kosong
+        var cleaned = nm.replace(/[\s,;.\-_/\\|]+/g, '');
+        if (!cleaned || /^0+$/.test(cleaned)) return false;
+        return true;
       });
       // Urut: Hari/Tanggal, lalu Kelas (sub-kelas), lalu Mapel, lalu Ruang
       rows.sort(function (a, b) {
@@ -2594,13 +2613,14 @@
 
     /** Gambar kop surat sekolah + logo di bagian atas PDF (F4 landscape). */
     function _drawKop_(doc, PW) {
-      // Logo di kiri (tinggi ~22mm)
-      var logoH = 22, logoW = 22;
-      // Tengah-atas: tiga baris kop
+      // Logo di kiri (lebih kecil, proporsional)
+      var logoH = 16, logoW = 16;
+      // Tengah-atas: tiga baris kop.
+      // SMP N 1 MOGA (baris ke-2) dibuat LEBIH BESAR dari Pemerintah Kabupaten.
       doc.setTextColor(11, 36, 71);
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
-      doc.text('PEMERINTAH KABUPATEN PEMALANG', PW / 2, 12, { align: 'center' });
-      doc.setFontSize(16);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(12);
+      doc.text('PEMERINTAH KABUPATEN PEMALANG', PW / 2, 11, { align: 'center' });
+      doc.setFontSize(18);
       doc.text('SMP N 1 MOGA', PW / 2, 19, { align: 'center' });
       doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
       doc.setTextColor(60);
@@ -2630,7 +2650,10 @@
         var logoH = _drawKop_(doc, PW);
         if (logo && logo.data) {
           try {
-            doc.addImage(logo.data, 'PNG', 12, 4, logo.w ? (22 * logo.w / logo.h) : 22, 22);
+            // Logo proporsional, tinggi 16mm (lebar ikut rasio asli)
+            var lh = 16;
+            var lw = logo.w && logo.h ? (lh * logo.w / logo.h) : 16;
+            doc.addImage(logo.data, 'PNG', 14, 5, lw, lh);
           } catch (e) { /* abaikan bila gagal */ }
         }
 
@@ -2666,8 +2689,18 @@
           startY: 56,
           head: [['NO', 'HARI, TANGGAL', 'NAMA', 'MATA PELAJARAN', 'KELAS', 'KET. TIDAK HADIR']],
           body: body.length ? body : [['', '', '(Tidak ada peserta susulan)', '', '', '']],
-          styles: { fontSize: 9, cellPadding: 2.5, overflow: 'linebreak', halign: 'left', valign: 'middle' },
-          headStyles: { fillColor: [11, 36, 71], textColor: 255, fontSize: 9, halign: 'center' },
+          // All-border: garis grid di semua sel + teks isi hitam pekat
+          styles: {
+            fontSize: 9, cellPadding: 2.5, overflow: 'linebreak',
+            halign: 'left', valign: 'middle',
+            lineColor: [11, 36, 71], lineWidth: 0.3,
+            textColor: [0, 0, 0]
+          },
+          headStyles: {
+            fillColor: [11, 36, 71], textColor: 255, fontSize: 9, halign: 'center',
+            lineColor: [11, 36, 71], lineWidth: 0.3
+          },
+          bodyStyles: { textColor: [0, 0, 0] },
           columnStyles: {
             0: { cellWidth: 14, halign: 'center' },
             1: { cellWidth: 50 },
@@ -2690,13 +2723,18 @@
         // Tanda tangan di kanan bawah (setelah tabel)
         var endY = doc.lastAutoTable ? doc.lastAutoTable.finalY : 80;
         var ttY = Math.max(endY + 18, PH - 60);
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(20);
-        doc.text('Mengetahui,', PW - 70, ttY);
-        doc.text('Kepala SMP N 1 Moga', PW - 70, ttY + 5);
-        doc.setFont('helvetica', 'bold');
-        doc.text('Drs. .....................', PW - 70, ttY + 30);
+        // Tanggal saat ini (WIB), format "Moga, 6 Desember 2026"
+        var dl = new Date().toLocaleDateString('id-ID', {
+          timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric'
+        });
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(0);
+        doc.text('Moga, ' + dl, PW - 70, ttY, { align: 'left' });
+        doc.text('Ketua Panitia,', PW - 70, ttY + 6);
+        // Spasi untuk tanda tangan
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
+        doc.text('Eriza Irma Ganarsih, S.Pd.', PW - 70, ttY + 32);
         doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
-        doc.text('NIP. .....................', PW - 70, ttY + 35);
+        doc.text('NIP. 19820205 202421 2 024', PW - 70, ttY + 37);
 
         doc.save(fileName);
         if (typeof cb === 'function') cb();

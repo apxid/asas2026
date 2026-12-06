@@ -1,4 +1,4 @@
-# Aplikasi Pembaca Data Pengawasan Ujian — Versi 2.5
+# Aplikasi Pembaca Data Pengawasan Ujian — Versi 2.6
 
 Aplikasi web **read-only** berbasis Google Apps Script untuk mempermudah panitia
 membaca data kehadiran peserta ujian dari spreadsheet pusat. Versi 2.2 membawa
@@ -6,6 +6,22 @@ membaca data kehadiran peserta ujian dari spreadsheet pusat. Versi 2.2 membawa
 Fokus Kelas & Data Tabel per Kelas**, dan **PDF Per Hari multi-sesi** dengan
 **tampilan premium** (biru dongker SMP, kuning OSIS, hijau #46 Valentino Rossi,
 abu-netral).
+
+> Yang baru di v2.6:
+> - **Kop PDF susulan disempurnakan**: "SMP N 1 MOGA" kini berukuran lebih
+>   besar (font 18) dari "PEMERINTAH KABUPATEN PEMALANG" (font 12), logo
+>   Pemalang diperkecil (tinggi 16 mm) tetapi tetap proporsional.
+> - **Tabel PDF all-border**: semua sel diberi garis grid penuh (warna navy)
+>   supaya pemisah baris/kolom jelas; warna teks isian tabel diubah ke **hitam
+>   pekat**. Tabel pratinjau di UI juga ikut diberi all-border + teks hitam.
+> - **Blok tanda tangan diperbarui**: dari "Mengetahui, / Kepala SMP N 1 Moga"
+>   menjadi **"Moga, \<tanggal saat download\> / Ketua Panitia, /
+>   Eriza Irma Ganarsih, S.Pd. / NIP. 19820205 202421 2 024"**.
+> - **Perbaikan logika pengambilan data susulan**: baris hanya masuk daftar
+>   susulan bila kolom **Nama Peserta Tidak Hadir** berisi nama nyata. Bila
+>   isinya `0`, `-`, `NIHIL`, `TIDAK ADA`, `KOSONG`, atau kosong tanpa simbol
+>   → dianggap **semua peserta berangkat** dan **tidak dimasukkan** ke daftar
+>   susulan.
 
 > Yang baru di v2.5:
 > - **Menu baru "Rekap Daftar Anak Susulan PDF"** (di urutan bawah). Mencetak
