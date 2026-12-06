@@ -1,4 +1,4 @@
-# Aplikasi Pembaca Data Pengawasan Ujian — Versi 2.4
+# Aplikasi Pembaca Data Pengawasan Ujian — Versi 2.5
 
 Aplikasi web **read-only** berbasis Google Apps Script untuk mempermudah panitia
 membaca data kehadiran peserta ujian dari spreadsheet pusat. Versi 2.2 membawa
@@ -6,6 +6,25 @@ membaca data kehadiran peserta ujian dari spreadsheet pusat. Versi 2.2 membawa
 Fokus Kelas & Data Tabel per Kelas**, dan **PDF Per Hari multi-sesi** dengan
 **tampilan premium** (biru dongker SMP, kuning OSIS, hijau #46 Valentino Rossi,
 abu-netral).
+
+> Yang baru di v2.5:
+> - **Menu baru "Rekap Daftar Anak Susulan PDF"** (di urutan bawah). Mencetak
+>   daftar peserta susulan (siswa tidak hadir) per kelas — **satu file PDF per
+>   tingkat** (Kelas 7, 8, 9) terpisah, tidak digabung. Format mengikuti template
+>   terlampir: kop sekolah (PEMERINTAH KABUPATEN PEMALANG / SMP N 1 MOGA /
+>   alamat) + **logo Pemalang**, judul "DAFTAR PESERTA SUSULAN ASAS — KELAS n",
+>   tabel (NO | HARI, TANGGAL | NAMA | MATA PELAJARAN | KELAS | KET. TIDAK
+>   HADIR), blok tanda tangan kepala sekolah. Kertas **HVS F4 Landscape
+>   (33×21 cm)**. Ada juga pratinjau tabel di atas tombol.
+> - **Menu "Rekap Absensi & Unduh PDF"** dipindah ke **urutan bawah** (di bawah
+>   panel Detail Data, berdampingan dengan menu susulan).
+> - **Auto-refresh diubah ke 10 menit** (sebelumnya 60 detik). Tombol **Muat
+>   Ulang** di header & tombol **Muat Data** di toolbar tetap tersedia untuk
+>   refresh manual kapan saja.
+> - **Footer "About"** di bagian paling bawah: klik untuk membuka popup berisi
+>   logo aplikasi, "Dev by MB", Versi 1.0, Build 5 Desember 2026, lokasi
+>   Banyumudal - Moga, dan link lynk.id/mb_dprint, dengan tombol **Tutup**
+>   (juga bisa ditutup dengan Esc / klik luar).
 
 > Yang baru di v2.4:
 > - **Tombol "Muat Data"** di toolbar Detail Data: ambil ulang data dari

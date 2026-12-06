@@ -731,6 +731,88 @@
       .dg-section-head { flex-direction: column; align-items: flex-start; }
     }
 
+    /* ============ DAFTAR ANAK SUSULAN PANEL ============ */
+    .susulan-panel { border-left: 4px solid var(--navy-600); }
+    .susulan-actions {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      padding: 12px 0 4px;
+    }
+    .susulan-actions .btn { font-size: 13px; font-weight: 700; }
+    .susulan-actions .btn.btn-outline {
+      background: #fff; color: var(--navy-700); border: 1.5px solid var(--navy-600);
+    }
+    .susulan-actions .btn.btn-outline:hover { background: var(--navy-50, #eef2ff); }
+    .susulan-info {
+      font-size: 11px; color: var(--muted); padding-top: 6px;
+    }
+    .susulan-preview { margin-top: 14px; }
+    .susulan-preview .table-wrap { max-height: 480px; overflow: auto; }
+    .susulan-preview table { min-width: 980px; font-size: 12px; }
+
+    /* ============ FOOTER ============ */
+    .app-footer {
+      margin-top: 18px; padding: 14px 18px;
+      background: linear-gradient(135deg, var(--navy-800), var(--navy-600));
+      color: #fff; border-radius: 12px;
+      box-shadow: var(--shadow);
+    }
+    .foot-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap;
+    }
+    .foot-copyright { font-size: 12px; opacity: .92; }
+    .btn-about {
+      background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.3);
+      padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: background .15s;
+    }
+    .btn-about:hover { background: rgba(255,255,255,.28); }
+
+    /* ============ MODAL ABOUT ============ */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(11, 36, 71, .55);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 9999; padding: 16px; backdrop-filter: blur(2px);
+    }
+    .about-box {
+      background: #fff; border-radius: 16px; max-width: 420px; width: 100%;
+      box-shadow: 0 20px 60px rgba(0,0,0,.35); overflow: hidden;
+      animation: popIn .2s ease-out;
+    }
+    @keyframes popIn { from { transform: scale(.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .about-head {
+      background: linear-gradient(135deg, var(--navy-800), var(--navy-500));
+      color: #fff; padding: 18px 20px; text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .about-head img {
+      width: 64px; height: 64px; object-fit: cover; border-radius: 50%;
+      border: 3px solid #fff; background: #fff;
+    }
+    .about-head h3 { font-size: 16px; font-weight: 800; margin: 0; }
+    .about-body { padding: 18px 20px 8px; }
+    .about-appname {
+      text-align: center; font-size: 14px; font-weight: 800; color: var(--navy-800);
+      margin-bottom: 12px;
+    }
+    .about-row {
+      display: flex; justify-content: space-between; gap: 12px;
+      padding: 6px 0; border-bottom: 1px dashed var(--border); font-size: 13px;
+    }
+    .about-row:last-of-type { border-bottom: none; }
+    .about-row .k { color: var(--muted); font-weight: 700; min-width: 90px; }
+    .about-row .v { color: var(--text); font-weight: 600; text-align: right; }
+    .about-row .v a { color: var(--navy-600); text-decoration: none; word-break: break-all; }
+    .about-row .v a:hover { text-decoration: underline; }
+    .about-desc {
+      margin-top: 12px; padding: 10px 12px; background: #f1f5f9;
+      border-radius: 8px; font-size: 12px; color: var(--muted); line-height: 1.5;
+    }
+    .about-foot {
+      padding: 12px 20px 18px; text-align: center;
+    }
+    .about-foot .btn { min-width: 120px; }
+
     .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table {
       width: 100%; border-collapse: collapse; min-width: 1180px;
@@ -1061,65 +1143,8 @@
       </div>
       <label class="auto-refresh-toggle">
         <input type="checkbox" id="autoRefreshChk" checked>
-        Auto-refresh 60 detik
+        Auto-refresh 10 menit
       </label>
-    </div>
-
-    <!-- ============== REKAP PDF PANEL ============== -->
-    <div class="rekap">
-      <div class="rekap-head">
-        <h2><span class="ico">PDF</span>Rekap Absensi &amp; Unduh PDF</h2>
-        <span class="info">Diurutkan otomatis per Ruang (R1–R27). Pilih mode lalu klik Download PDF. Format: F4 Landscape (33×21 cm).</span>
-      </div>
-      <div class="rekap-body">
-        <div class="rekap-mode" id="rekapMode">
-          <label class="active">
-            <input type="radio" name="rekapMode" value="sesi" checked>
-            Per Sesi (Mata Pelajaran)
-          </label>
-          <label>
-            <input type="radio" name="rekapMode" value="hari">
-            Per Hari
-          </label>
-          <label>
-            <input type="radio" name="rekapMode" value="tingkat">
-            Per Tingkat (Kelas 7/8/9)
-          </label>
-        </div>
-
-        <div class="rekap-fields" id="rekapFieldsSesi">
-          <div class="field">
-            <label for="rekapMapel">Mata Pelajaran</label>
-            <select id="rekapMapel" disabled><option>—</option></select>
-          </div>
-          <div class="field">
-            <label for="rekapKelasSesi">Kelas (opsional)</label>
-            <select id="rekapKelasSesi" disabled><option value="ALL">— Semua Kelas —</option></select>
-          </div>
-        </div>
-
-        <div class="rekap-fields single" id="rekapFieldsHari" style="display:none">
-          <div class="field">
-            <label for="rekapHari">Hari, Tanggal</label>
-            <select id="rekapHari" disabled><option>—</option></select>
-          </div>
-        </div>
-
-        <div class="rekap-fields single" id="rekapFieldsTingkat" style="display:none">
-          <div class="field">
-            <label for="rekapTingkat">Tingkat</label>
-            <select id="rekapTingkat">
-              <option value="7">Kelas 7</option>
-              <option value="8">Kelas 8</option>
-              <option value="9">Kelas 9</option>
-            </select>
-          </div>
-        </div>
-
-        <button type="button" id="btnDownloadPdf" class="btn btn-primary" disabled>
-          Download PDF
-        </button>
-      </div>
     </div>
 
     <!-- ============== FOKUS KELAS (keterangan != NIHIL) ============== -->
@@ -1217,6 +1242,120 @@
       </div>
     </div>
 
+    <!-- ============== REKAP ABSENSI & UNDUH PDF (dipindah ke bawah) ============== -->
+    <div class="rekap">
+      <div class="rekap-head">
+        <h2><span class="ico">PDF</span>Rekap Absensi &amp; Unduh PDF</h2>
+        <span class="info">Diurutkan otomatis per Ruang (R1–R27). Pilih mode lalu klik Download PDF. Format: F4 Landscape (33×21 cm).</span>
+      </div>
+      <div class="rekap-body">
+        <div class="rekap-mode" id="rekapMode">
+          <label class="active">
+            <input type="radio" name="rekapMode" value="sesi" checked>
+            Per Sesi (Mata Pelajaran)
+          </label>
+          <label>
+            <input type="radio" name="rekapMode" value="hari">
+            Per Hari
+          </label>
+          <label>
+            <input type="radio" name="rekapMode" value="tingkat">
+            Per Tingkat (Kelas 7/8/9)
+          </label>
+        </div>
+
+        <div class="rekap-fields" id="rekapFieldsSesi">
+          <div class="field">
+            <label for="rekapMapel">Mata Pelajaran</label>
+            <select id="rekapMapel" disabled><option>—</option></select>
+          </div>
+          <div class="field">
+            <label for="rekapKelasSesi">Kelas (opsional)</label>
+            <select id="rekapKelasSesi" disabled><option value="ALL">— Semua Kelas —</option></select>
+          </div>
+        </div>
+
+        <div class="rekap-fields single" id="rekapFieldsHari" style="display:none">
+          <div class="field">
+            <label for="rekapHari">Hari, Tanggal</label>
+            <select id="rekapHari" disabled><option>—</option></select>
+          </div>
+        </div>
+
+        <div class="rekap-fields single" id="rekapFieldsTingkat" style="display:none">
+          <div class="field">
+            <label for="rekapTingkat">Tingkat</label>
+            <select id="rekapTingkat">
+              <option value="7">Kelas 7</option>
+              <option value="8">Kelas 8</option>
+              <option value="9">Kelas 9</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="button" id="btnDownloadPdf" class="btn btn-primary" disabled>
+          Download PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- ============== DAFTAR ANAK SUSULAN PDF (per kelas 7/8/9) ============== -->
+    <div class="rekap susulan-panel">
+      <div class="rekap-head">
+        <h2><span class="ico">&#128203;</span>Rekap Daftar Anak Susulan PDF</h2>
+        <span class="info">Cetak daftar peserta susulan (tidak hadir) per kelas. Satu file PDF per tingkat (Kelas 7, 8, 9) — tidak digabung. Kop sekolah + logo Pemalang. Format: F4 Landscape (33×21 cm).</span>
+      </div>
+      <div class="rekap-body">
+        <div class="rekap-fields">
+          <div class="field">
+            <label for="susulanTanggal">Hari, Tanggal</label>
+            <select id="susulanTanggal" disabled><option value="ALL">— Semua Tanggal —</option></select>
+          </div>
+          <div class="field">
+            <label for="susulanMapel">Mata Pelajaran (opsional)</label>
+            <select id="susulanMapel" disabled><option value="ALL">— Semua Mapel —</option></select>
+          </div>
+        </div>
+        <div class="susulan-actions">
+          <button type="button" id="btnSusulanKelas7" class="btn btn-primary">PDF Kelas 7</button>
+          <button type="button" id="btnSusulanKelas8" class="btn btn-primary">PDF Kelas 8</button>
+          <button type="button" id="btnSusulanKelas9" class="btn btn-primary">PDF Kelas 9</button>
+          <button type="button" id="btnSusulanSemua" class="btn btn-outline">Semua Kelas (3 file)</button>
+        </div>
+        <div class="susulan-info" id="susulanInfo">Memuat daftar mapel &amp; tanggal…</div>
+      </div>
+    </div>
+
+    <!-- ============== DAFTAR ANAK SUSULAN — TABEL PREVIEW ============== -->
+    <div class="panel susulan-preview" id="susulanPreviewPanel">
+      <div class="panel-head">
+        <h2 id="susulanPreviewTitle">&#128203; Daftar Anak Susulan — Pratinjau</h2>
+        <span class="info" id="susulanPreviewInfo">0 peserta</span>
+      </div>
+      <div class="table-wrap">
+        <table id="susulanTable">
+          <thead>
+            <tr>
+              <th style="text-align:center">No</th>
+              <th>Kelas</th>
+              <th>Ruang</th>
+              <th>Hari, Tanggal</th>
+              <th>Mata Pelajaran</th>
+              <th>Pengawas</th>
+              <th style="text-align:center">Sehar.</th>
+              <th style="text-align:center">Tdk Hadir</th>
+              <th>Nama Peserta Tidak Hadir</th>
+              <th>Nomer Tidak Hadir</th>
+              <th>Keterangan</th>
+            </tr>
+          </thead>
+          <tbody id="susulanTbody">
+            <tr><td colspan="11"><div class="state"><div class="spin"></div>Memuat data…</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="footnote">
       Rekap absensi <b>diurutkan berdasarkan Ruang (R1–R27)</b> secara default;
       bisa diubah ke Mata Pelajaran atau Kelas (7a–7i) lewat kontrol
@@ -1225,7 +1364,42 @@
       <span class="ro">READ-ONLY</span>
     </div>
 
+    <!-- ============== FOOTER ============== -->
+    <footer class="app-footer">
+      <div class="foot-inner">
+        <span class="foot-copyright">&copy; 2026 SMP N 1 Moga — Panitia Asas</span>
+        <button type="button" id="btnAbout" class="btn-about">&#8505; About</button>
+      </div>
+    </footer>
+
   </main>
+
+  <!-- ============== MODAL: ABOUT ============== -->
+  <div class="modal-overlay" id="aboutModal" style="display:none">
+    <div class="modal-box about-box">
+      <div class="about-head">
+        <img id="aboutLogo" src="https://yanuar-moga.github.io/assets/logo.jpg"
+             alt="Logo Aplikasi" onerror="this.style.display='none'">
+        <h3>Tentang Aplikasi</h3>
+      </div>
+      <div class="about-body">
+        <div class="about-appname">Aplikasi Pembaca Data Pengawasan Ujian</div>
+        <div class="about-row"><span class="k">Pengembang</span><span class="v">Dev by MB</span></div>
+        <div class="about-row"><span class="k">Versi</span><span class="v">1.0</span></div>
+        <div class="about-row"><span class="k">Build</span><span class="v">5 Desember 2026</span></div>
+        <div class="about-row"><span class="k">Lokasi</span><span class="v">Banyumudal - Moga</span></div>
+        <div class="about-row"><span class="k">Link</span>
+          <span class="v"><a href="https://lynk.id/mb_dprint" target="_blank" rel="noopener">lynk.id/mb_dprint</a></span>
+        </div>
+        <div class="about-desc">Aplikasi web <b>read-only</b> berbasis Google Apps Script
+          untuk mempermudah panitia memantau rekap absensi peserta ujian secara
+          real-time. Data bersumber dari spreadsheet panitia.</div>
+      </div>
+      <div class="about-foot">
+        <button type="button" id="btnAboutClose" class="btn btn-primary">Tutup</button>
+      </div>
+    </div>
+  </div>
 
   <div class="toast" id="toast"></div>
 
@@ -1305,6 +1479,21 @@
     var elFieldsSesi     = document.getElementById('rekapFieldsSesi');
     var elFieldsHari     = document.getElementById('rekapFieldsHari');
     var elFieldsTingkat  = document.getElementById('rekapFieldsTingkat');
+
+    // Daftar Anak Susulan
+    var elSusulanTanggal = document.getElementById('susulanTanggal');
+    var elSusulanMapel   = document.getElementById('susulanMapel');
+    var elSusulanInfo    = document.getElementById('susulanInfo');
+    var elSusulanPreview = document.getElementById('susulanPreviewPanel');
+    var elSusulanPTitle  = document.getElementById('susulanPreviewTitle');
+    var elSusulanPInfo   = document.getElementById('susulanPreviewInfo');
+    var elSusulanTbody   = document.getElementById('susulanTbody');
+    var elBtnSusulan7    = document.getElementById('btnSusulanKelas7');
+    var elBtnSusulan8    = document.getElementById('btnSusulanKelas8');
+    var elBtnSusulan9    = document.getElementById('btnSusulanKelas9');
+    var elBtnSusulanAll  = document.getElementById('btnSusulanSemua');
+    // Logo kop sekolah (Pemalang)
+    var KOP_LOGO_URL = 'https://apxid.github.io/informatika/asa26/assets/pemalang.png';
 
     // ====== State ======
     var masterRows   = [];
@@ -2313,6 +2502,340 @@
       }
     }
 
+    // =========================================================================
+    //  DAFTAR ANAK SUSULAN — PDF per kelas (7/8/9 terpisah) dengan kop + logo
+    // =========================================================================
+
+    /** Ambil baris susulan: peserta yang TIDAK HADIR (pesertaTidakHadir > 0
+     *  atau ada namaTidakHadir) untuk satu tingkat. */
+    function getSusulanRows(tingkat, tanggal, mapel) {
+      var rows = masterRows.filter(function (r) {
+        // Tingkat wajib cocok
+        if (kelasTingkat(r.kelas) !== String(tingkat)) return false;
+        // Filter tanggal (jika dipilih)
+        if (tanggal && tanggal !== 'ALL') {
+          if (normTanggal(r.hariTanggal) !== tanggal) return false;
+        }
+        // Filter mapel (jika dipilih)
+        if (mapel && mapel !== 'ALL') {
+          if (String(r.mapel || '').trim().toUpperCase() !== String(mapel).trim().toUpperCase()) return false;
+        }
+        // Harus ada yang tidak hadir (jumlah > 0 ATAU ada nama)
+        var th = parseInt(r.pesertaTidakHadir, 10) || 0;
+        var nm = String(r.namaTidakHadir || '').trim();
+        return th > 0 || (nm && !isNihil(nm));
+      });
+      // Urut: Hari/Tanggal, lalu Kelas (sub-kelas), lalu Mapel, lalu Ruang
+      rows.sort(function (a, b) {
+        var da = normTanggal(a.hariTanggal), db = normTanggal(b.hariTanggal);
+        if (da !== db) return da < db ? -1 : 1;
+        var ka = kelasSortKey(a.kelas), kb = kelasSortKey(b.kelas);
+        if (ka !== kb) return ka < kb ? -1 : 1;
+        var ma = String(a.mapel || '').toUpperCase(), mb = String(b.mapel || '').toUpperCase();
+        if (ma !== mb) return ma < mb ? -1 : 1;
+        return extractRuangNum(a.ruang) - extractRuangNum(b.ruang);
+      });
+      return rows;
+    }
+
+    /** Pecah baris susulan jadi entri per-nama (satu siswa = satu baris di tabel). */
+    function expandSusulanNames(rows) {
+      var out = [];
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        var names = String(r.namaTidakHadir || '').split(/[\n,;]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+        var nomers = String(r.nomerTidakHadir || '').split(/[\n,;]+/).map(function (s) { return s.trim(); });
+        if (names.length === 0) {
+          // Tidak ada nama rinci → tetap buat 1 entri dengan tanda "—"
+          out.push({
+            kelas: r.kelas || '-', ruang: r.ruang || '-',
+            hariTanggal: r.hariTanggal || '-', mapel: r.mapel || '-',
+            pengawas: r.pengawas || '-', sehar: r.pesertaSeharusnya || 0,
+            tdkHadir: r.pesertaTidakHadir || 0,
+            nama: '—', nomer: '-', keterangan: r.keterangan || '-'
+          });
+        } else {
+          for (var k = 0; k < names.length; k++) {
+            out.push({
+              kelas: r.kelas || '-', ruang: r.ruang || '-',
+              hariTanggal: r.hariTanggal || '-', mapel: r.mapel || '-',
+              pengawas: r.pengawas || '-', sehar: r.pesertaSeharusnya || 0,
+              tdkHadir: r.pesertaTidakHadir || 0,
+              nama: names[k], nomer: nomers[k] || '-', keterangan: r.keterangan || '-'
+            });
+          }
+        }
+      }
+      return out;
+    }
+
+    /** Muat gambar logo sebagai dataURL (agar bisa di-embed di jsPDF).
+     *  Mengembalikan {data, w, h} atau null bila gagal. */
+    function _loadKopLogo(cb) {
+      var img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = function () {
+        try {
+          var canvas = document.createElement('canvas');
+          canvas.width = img.naturalWidth || img.width;
+          canvas.height = img.naturalHeight || img.height;
+          var ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          var dataUrl = canvas.toDataURL('image/png');
+          cb({ data: dataUrl, w: canvas.width, h: canvas.height });
+        } catch (e) {
+          // CORS taint → coba tanpa crossOrigin (mungkin tetap gagal)
+          cb(null);
+        }
+      };
+      img.onerror = function () { cb(null); };
+      img.src = KOP_LOGO_URL;
+    }
+
+    /** Gambar kop surat sekolah + logo di bagian atas PDF (F4 landscape). */
+    function _drawKop_(doc, PW) {
+      // Logo di kiri (tinggi ~22mm)
+      var logoH = 22, logoW = 22;
+      // Tengah-atas: tiga baris kop
+      doc.setTextColor(11, 36, 71);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
+      doc.text('PEMERINTAH KABUPATEN PEMALANG', PW / 2, 12, { align: 'center' });
+      doc.setFontSize(16);
+      doc.text('SMP N 1 MOGA', PW / 2, 19, { align: 'center' });
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
+      doc.setTextColor(60);
+      doc.text('Alamat: Jalan Simpang Tiga Moga Telepon (0284) 583367 Pemalang 52354, email: smpn1moga@yahoo.com',
+               PW / 2, 25, { align: 'center' });
+      // Garis pemisah ganda
+      doc.setDrawColor(11, 36, 71); doc.setLineWidth(0.8);
+      doc.line(10, 28, PW - 10, 28);
+      doc.setLineWidth(0.3);
+      doc.line(10, 29.5, PW - 10, 29.5);
+      return logoH;
+    }
+
+    /**
+     * Generate PDF "Daftar Peserta Susulan" untuk satu tingkat kelas.
+     * Format: F4 Landscape (330×210 mm). Kop sekolah + logo Pemalang.
+     */
+    function generateSusulanPdf(tingkat, rows, fileName, cb) {
+      ensureJsPDF();
+      var jsPDF = window.jspdf.jsPDF;
+      var P = _newF4Doc_(), doc = P.doc, PW = P.PW, PH = P.PH;
+      var entries = expandSusulanNames(rows);
+
+      // Logo dimuat async (dataURL)
+      _loadKopLogo(function (logo) {
+        // --- Halaman judul + tabel ---
+        var logoH = _drawKop_(doc, PW);
+        if (logo && logo.data) {
+          try {
+            doc.addImage(logo.data, 'PNG', 12, 4, logo.w ? (22 * logo.w / logo.h) : 22, 22);
+          } catch (e) { /* abaikan bila gagal */ }
+        }
+
+        // Judul
+        doc.setTextColor(11, 36, 71);
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
+        doc.text('DAFTAR PESERTA SUSULAN ASAS', PW / 2, 38, { align: 'center' });
+        doc.setFontSize(12);
+        doc.text('KELAS ' + tingkat, PW / 2, 45, { align: 'center' });
+
+        // Info filter
+        var tglVal = elSusulanTanggal.value;
+        var mplVal = elSusulanMapel.value;
+        var infoBits = [];
+        infoBits.push('Tanggal: ' + (tglVal && tglVal !== 'ALL' ? formatTanggal(tglVal) : 'Semua'));
+        infoBits.push('Mapel: ' + (mplVal && mplVal !== 'ALL' ? mplVal : 'Semua'));
+        infoBits.push('Total: ' + entries.length + ' peserta');
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(80);
+        doc.text(infoBits.join('    |    '), PW / 2, 51, { align: 'center' });
+
+        // Tabel
+        var body = entries.map(function (e, idx) {
+          return [
+            String(idx + 1),
+            String(e.hariTanggal || '-'),
+            String(e.nama || '-'),
+            String(e.mapel || '-'),
+            String(e.kelas || '-'),
+            String(e.keterangan && e.keterangan !== 'NIHIL' ? e.keterangan : '-')
+          ];
+        });
+        doc.autoTable({
+          startY: 56,
+          head: [['NO', 'HARI, TANGGAL', 'NAMA', 'MATA PELAJARAN', 'KELAS', 'KET. TIDAK HADIR']],
+          body: body.length ? body : [['', '', '(Tidak ada peserta susulan)', '', '', '']],
+          styles: { fontSize: 9, cellPadding: 2.5, overflow: 'linebreak', halign: 'left', valign: 'middle' },
+          headStyles: { fillColor: [11, 36, 71], textColor: 255, fontSize: 9, halign: 'center' },
+          columnStyles: {
+            0: { cellWidth: 14, halign: 'center' },
+            1: { cellWidth: 50 },
+            2: { cellWidth: 70 },
+            3: { cellWidth: 55 },
+            4: { cellWidth: 25, halign: 'center' },
+            5: { cellWidth: 'auto' }
+          },
+          margin: { left: 12, right: 12, top: 56, bottom: 28 },
+          didDrawPage: function () {
+            // Footer tiap halaman
+            var ts = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
+            var pc = doc.internal.getNumberOfPages();
+            doc.setFontSize(7); doc.setTextColor(150);
+            doc.text('Diunduh: ' + ts + '  |  SMP N 1 Moga — Panitia Asas  |  F4 Landscape', 12, PH - 8);
+            doc.text('Halaman ' + pc, PW - 12, PH - 8, { align: 'right' });
+          }
+        });
+
+        // Tanda tangan di kanan bawah (setelah tabel)
+        var endY = doc.lastAutoTable ? doc.lastAutoTable.finalY : 80;
+        var ttY = Math.max(endY + 18, PH - 60);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(20);
+        doc.text('Mengetahui,', PW - 70, ttY);
+        doc.text('Kepala SMP N 1 Moga', PW - 70, ttY + 5);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Drs. .....................', PW - 70, ttY + 30);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+        doc.text('NIP. .....................', PW - 70, ttY + 35);
+
+        doc.save(fileName);
+        if (typeof cb === 'function') cb();
+      });
+    }
+
+    /** Download PDF susulan untuk satu tingkat (7/8/9). */
+    function downloadSusulanPdf(tingkat) {
+      var tanggal = elSusulanTanggal.value || 'ALL';
+      var mapel = elSusulanMapel.value || 'ALL';
+      var rows = getSusulanRows(tingkat, tanggal, mapel);
+      if (rows.length === 0) {
+        showModal({
+          kind: 'warning', title: 'Data Susulan Kosong',
+          text: 'Tidak ada peserta susulan (tidak hadir) untuk Kelas ' + tingkat +
+                ' pada filter yang dipilih.'
+        });
+        return;
+      }
+      var fn = 'daftar_susulan_kelas_' + tingkat + '_' + _ymdStamp_() + '.pdf';
+      try {
+        generateSusulanPdf(tingkat, rows, fn, function () {
+          showToast('PDF susulan Kelas ' + tingkat + ' dibuat (' + rows.length + ' sesi).', 'success');
+        });
+      } catch (e) {
+        alertError('Gagal Membuat PDF Susulan', e.message);
+      }
+    }
+
+    /** Download ketiga PDF (Kelas 7, 8, 9) berurutan. */
+    function downloadSusulanAll() {
+      var seq = [7, 8, 9];
+      var i = 0;
+      function next() {
+        if (i >= seq.length) {
+          showToast('3 file PDF susulan (Kelas 7, 8, 9) selesai dibuat.', 'success');
+          return;
+        }
+        var t = seq[i++];
+        var tanggal = elSusulanTanggal.value || 'ALL';
+        var mapel = elSusulanMapel.value || 'ALL';
+        var rows = getSusulanRows(t, tanggal, mapel);
+        if (rows.length === 0) {
+          showToast('Kelas ' + t + ': tidak ada peserta susulan, dilewati.', 'info');
+          setTimeout(next, 250);
+          return;
+        }
+        var fn = 'daftar_susulan_kelas_' + t + '_' + _ymdStamp_() + '.pdf';
+        try {
+          generateSusulanPdf(t, rows, fn, function () {
+            showToast('Kelas ' + t + ' selesai.', 'success');
+            setTimeout(next, 400);  // jeda agar browser tidak memblokir multi-download
+          });
+        } catch (e) {
+          alertError('Gagal Membuat PDF Susulan Kelas ' + t, e.message);
+          setTimeout(next, 400);
+        }
+      }
+      next();
+    }
+
+    function _ymdStamp_() {
+      var d = new Date();
+      var mm = String(d.getMonth() + 1).padStart(2, '0');
+      var dd = String(d.getDate()).padStart(2, '0');
+      return d.getFullYear() + '-' + mm + '-' + dd;
+    }
+
+    /** Populate dropdown Tanggal + Mapel untuk panel susulan (dari masterRows). */
+    function populateSusulanDropdowns() {
+      // Tanggal
+      var dates = uniqueDates.slice();
+      var h1 = '<option value="ALL">— Semua Tanggal —</option>';
+      for (var i = 0; i < dates.length; i++) h1 += '<option value="' + esc(dates[i]) + '">' + esc(formatTanggal(dates[i])) + '</option>';
+      elSusulanTanggal.innerHTML = h1;
+      elSusulanTanggal.disabled = dates.length === 0;
+      // Mapel
+      var set = {}, list = [];
+      for (var j = 0; j < masterRows.length; j++) {
+        var m = String(masterRows[j].mapel || '').trim();
+        var up = m.toUpperCase();
+        if (m && !set[up]) { set[up] = true; list.push(m); }
+      }
+      if (scheduleData && scheduleData.schedule) {
+        scheduleData.schedule.forEach(function (d) {
+          d.sesi.forEach(function (s) {
+            var mm = String(s.mapel || '').trim(); var up = mm.toUpperCase();
+            if (mm && !set[up]) { set[up] = true; list.push(mm); }
+          });
+        });
+      }
+      list.sort(function (a, b) { return a.toUpperCase() < b.toUpperCase() ? -1 : (a.toUpperCase() > b.toUpperCase() ? 1 : 0); });
+      var h2 = '<option value="ALL">— Semua Mapel —</option>';
+      for (var k = 0; k < list.length; k++) h2 += '<option value="' + esc(list[k]) + '">' + esc(list[k]) + '</option>';
+      elSusulanMapel.innerHTML = h2;
+      elSusulanMapel.disabled = list.length === 0;
+      elSusulanInfo.textContent = dates.length + ' tanggal · ' + list.length + ' mapel tersedia.';
+      renderSusulanPreview();
+    }
+
+    /** Pratinjau tabel susulan (gabungan 7+8+9 sesuai filter). */
+    function renderSusulanPreview() {
+      var tanggal = elSusulanTanggal.value || 'ALL';
+      var mapel = elSusulanMapel.value || 'ALL';
+      var all = [];
+      [7, 8, 9].forEach(function (t) {
+        all = all.concat(getSusulanRows(t, tanggal, mapel));
+      });
+      var entries = expandSusulanNames(all);
+      elSusulanPInfo.textContent = entries.length + ' peserta susulan';
+      // Judul pratinjau
+      var tLbl = (tanggal && tanggal !== 'ALL') ? formatTanggal(tanggal) : 'Semua Tanggal';
+      var mLbl = (mapel && mapel !== 'ALL') ? mapel : 'Semua Mapel';
+      elSusulanPTitle.innerHTML = '&#128203; Daftar Anak Susulan — ' + tLbl + ' · ' + mLbl;
+      if (entries.length === 0) {
+        elSusulanTbody.innerHTML = '<tr><td colspan="11"><div class="state empty"><div class="icon">&#9989;</div>' +
+          'Tidak ada peserta susulan pada filter ini.</div></td></tr>';
+        return;
+      }
+      var html = '';
+      for (var i = 0; i < entries.length; i++) {
+        var e = entries[i];
+        html += '<tr>' +
+          '<td style="text-align:center">' + (i + 1) + '</td>' +
+          '<td>' + esc(e.kelas) + '</td>' +
+          '<td>' + esc(String(e.ruang || '-').toUpperCase()) + '</td>' +
+          '<td>' + esc(e.hariTanggal) + '</td>' +
+          '<td>' + esc(e.mapel) + '</td>' +
+          '<td>' + esc(e.pengawas) + '</td>' +
+          '<td style="text-align:center">' + num(e.sehar) + '</td>' +
+          '<td style="text-align:center;color:var(--red);font-weight:700">' + num(e.tdkHadir) + '</td>' +
+          '<td>' + esc(e.nama) + '</td>' +
+          '<td class="small-muted">' + esc(e.nomer) + '</td>' +
+          '<td class="small-muted">' + esc(e.keterangan) + '</td>' +
+        '</tr>';
+      }
+      elSusulanTbody.innerHTML = html;
+    }
+
     function downloadPdfPerRow(idx) {
       var r = displayRows[idx];
       if (!r) { showModal({ kind: 'error', title: 'Data Tidak Ditemukan', text: 'Baris yang dipilih tidak ditemukan.' }); return; }
@@ -2548,6 +3071,7 @@
             populateDataTanggalDropdown(uniqueDates);
             populateDataMapelDropdown();
             populateRekapDropdowns();
+            populateSusulanDropdowns();
           }
 
           applyDisplayFilter();
@@ -2602,6 +3126,7 @@
             populateDataTanggalDropdown(uniqueDates);
             populateDataMapelDropdown();
             populateRekapDropdowns();
+            populateSusulanDropdowns();
           }
           applyDisplayFilter();
           updateCacheStatus({
@@ -2624,7 +3149,7 @@
         autoRefreshTimer = setInterval(function () {
           fetchData({ initial: false, silent: true });
           fetchSchedule();
-        }, 60000);
+        }, 600000);  // 10 menit
       }
     }
 
@@ -2668,6 +3193,31 @@
           showToast('Data berhasil dimuat ulang dari spreadsheet.', 'success');
         }
       });
+    });
+
+    // ====== Daftar Anak Susulan: dropdown & tombol PDF ======
+    elSusulanTanggal.addEventListener('change', renderSusulanPreview);
+    elSusulanMapel.addEventListener('change', renderSusulanPreview);
+    elBtnSusulan7.addEventListener('click', function () { downloadSusulanPdf(7); });
+    elBtnSusulan8.addEventListener('click', function () { downloadSusulanPdf(8); });
+    elBtnSusulan9.addEventListener('click', function () { downloadSusulanPdf(9); });
+    elBtnSusulanAll.addEventListener('click', downloadSusulanAll);
+
+    // ====== About modal ======
+    var elAboutModal = document.getElementById('aboutModal');
+    var elBtnAbout = document.getElementById('btnAbout');
+    var elBtnAboutClose = document.getElementById('btnAboutClose');
+    function openAbout() { if (elAboutModal) elAboutModal.style.display = 'flex'; }
+    function closeAbout() { if (elAboutModal) elAboutModal.style.display = 'none'; }
+    if (elBtnAbout) elBtnAbout.addEventListener('click', openAbout);
+    if (elBtnAboutClose) elBtnAboutClose.addEventListener('click', closeAbout);
+    if (elAboutModal) {
+      elAboutModal.addEventListener('click', function (ev) {
+        if (ev.target === elAboutModal) closeAbout();
+      });
+    }
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && elAboutModal && elAboutModal.style.display !== 'none') closeAbout();
     });
 
     var tSearch;
