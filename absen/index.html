@@ -1431,6 +1431,8 @@
   <!-- jsPDF + autotable dari CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <!-- JSZip untuk bundle multi-PDF (download all susulan) jadi satu .zip -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
   <script>
   (function () {
@@ -1625,6 +1627,46 @@
       return '';
     }
 
+    /**
+     * Deteksi tingkat (7/8/9) dari suatu teks bebas — dipakai untuk
+     * menggolongkan peserta susulan berdasarkan kolom "Nama Peserta Tidak
+     * Hadir" (sesuai permintaan: kuncinya di kolom tsb). Mengenali pola:
+     *   7, 7A, 7a, VII, vii, VIIA, viia  → 7
+     *   8, 8B, VIII, viiib               → 8
+     *   9, 9C, IX, ixc                   → 9
+     * Romawi cocok sebagai kata utuh (VII tidak boleh tertangkap dalam "VIIA"
+     * terpisah). Angka 7/8/9 dicocokkan sebagai token berdiri sendiri agar
+     * tidak salah tangkap tahun (2027) atau nomor lain.
+     * Fallback: bila tak ada di teks, pakai field kelas baris.
+     */
+    function detectTingkat(text, fallbackKelas) {
+      var s = String(text || '').toUpperCase();
+      // Romawi: IX / IXA, VIII / VIIIB, VII / VIIA — urut panjang dulu agar
+      // VIII tidak tertangkap sebagai VII.
+      var romMap = { '9': /^IX\s*[A-I]?/, '8': /^VIII\s*[A-I]?/, '7': /^VII\s*[A-I]?/ };
+      // Cek tiap "kata" (token) di teks
+      var tokens = s.split(/[\s,;.\-_/\\|()\[\]]+/);
+      // 1) Romawi utuh sebagai token
+      for (var i = 0; i < tokens.length; i++) {
+        var tk = tokens[i];
+        if (/^VIII\s*[A-I]?$/.test(tk) || /^VIII$/.test(tk)) return '8';
+        if (/^VII\s*[A-I]?$/.test(tk) || /^VII$/.test(tk)) return '7';
+        if (/^IX\s*[A-I]?$/.test(tk) || /^IX$/.test(tk)) return '9';
+      }
+      // 2) Angka 7/8/9 (boleh diikuti huruf A-I) sebagai token berdiri sendiri
+      for (var j = 0; j < tokens.length; j++) {
+        var tk2 = tokens[j];
+        var m = tk2.match(/^([789])\s*[A-I]?$/);
+        if (m) return m[1];
+      }
+      // 3) Fallback ke field kelas baris
+      if (fallbackKelas) {
+        var kt = kelasTingkat(fallbackKelas);
+        if (kt) return kt;
+      }
+      return '';
+    }
+
     // ====== Skeleton ======
     function renderSkeleton() {
       var sk = '<div class="skeleton-card">' +
@@ -1776,7 +1818,11 @@
       if (v === '') return true;
       // Angka nol (0, 0,0, 00, dll.) dianggap tidak ada yang tidak hadir
       if (/^0+[.,]?0*$/.test(v)) return true;
-      return v === 'NIHIL' || v === '-' || v === '—' || v === 'TIDAK ADA' || v === 'KOSONG';
+      if (v === '-' || v === '—' || v === 'TIDAK ADA' || v === 'KOSONG' || v === 'LENGKAP' || v === 'SEMUA HADIR') return true;
+      // Toleransi typo "NIHIL" (Niihil, NIHILL, NHIIL, dll.): hapus non-huruf
+      // lalu dedupe huruf berurutan → "NIIHIL"/"NIHLL" → "NIHIL"
+      var canon = v.replace(/[^A-Z]/g, '').replace(/([A-Z])\1+/g, '$1');
+      return canon === 'NIHIL';
     }
     function renderFocusKelas(rows) {
       var body = document.getElementById('focusKelasBody');
@@ -2520,32 +2566,56 @@
     //  DAFTAR ANAK SUSULAN — PDF per kelas (7/8/9 terpisah) dengan kop + logo
     // =========================================================================
 
-    /** Ambil baris susulan: peserta yang TIDAK HADIR (pesertaTidakHadir > 0
-     *  atau ada namaTidakHadir) untuk satu tingkat. */
-    function getSusulanRows(tingkat, tanggal, mapel) {
-      var rows = masterRows.filter(function (r) {
-        // Tingkat wajib cocok
-        if (kelasTingkat(r.kelas) !== String(tingkat)) return false;
-        // Filter tanggal (jika dipilih)
+    /**
+     * Ambil entri susulan untuk satu tingkat. Tahapan:
+     *  1. Saring masterRows: tanggal & mapel (opsional).
+     *  2. Buang baris yang kolom "Nama Peserta Tidak Hadir"-nya NIHIL/0/-/
+     *     kosong (semua hadir → bukan susulan). Termasuk typo "Niihil".
+     *  3. Pecah tiap baris jadi entri per-nama (satu siswa = satu entri).
+     *  4. Kelompokkan tiap entri ke tingkat (7/8/9) BERDASARKAN kolom Nama
+     *     (7/7A/VII/VIIA, 8/VIII, 9/IX); bila tak terdeteksi, fallback ke
+     *     field kelas baris.
+     *  5. Kembalikan hanya entri yang tingkatnya === tingkat yang diminta.
+     */
+    function getSusulanEntries(tingkat, tanggal, mapel) {
+      var out = [];
+      for (var i = 0; i < masterRows.length; i++) {
+        var r = masterRows[i];
+        // Filter tanggal
         if (tanggal && tanggal !== 'ALL') {
-          if (normTanggal(r.hariTanggal) !== tanggal) return false;
+          if (normTanggal(r.hariTanggal) !== tanggal) continue;
         }
-        // Filter mapel (jika dipilih)
+        // Filter mapel
         if (mapel && mapel !== 'ALL') {
-          if (String(r.mapel || '').trim().toUpperCase() !== String(mapel).trim().toUpperCase()) return false;
+          if (String(r.mapel || '').trim().toUpperCase() !== String(mapel).trim().toUpperCase()) continue;
         }
-        // KUNCI: masuk daftar susulan HANYA bila kolom "Nama Peserta Tidak
-        // Hadir" berisi data nyata (ada nama). Bila isinya 0 / - / NIHIL /
-        // kosong / tanpa simbol → SEMUA peserta berangkat, BUKAN susulan.
-        var nm = String(r.namaTidakHadir || '');
-        if (isNihil(nm)) return false;
-        // Pastikan ada karakter selain spasi/angka-nol/simbol penanda kosong
-        var cleaned = nm.replace(/[\s,;.\-_/\\|]+/g, '');
-        if (!cleaned || /^0+$/.test(cleaned)) return false;
-        return true;
-      });
-      // Urut: Hari/Tanggal, lalu Kelas (sub-kelas), lalu Mapel, lalu Ruang
-      rows.sort(function (a, b) {
+        // KUNCI: kolom Nama harus berisi data nyata (bukan NIHIL/0/-/kosong)
+        var nmRaw = String(r.namaTidakHadir || '');
+        if (isNihil(nmRaw)) continue;
+        // Pecah jadi nama-nama individual
+        var names = nmRaw.split(/[\n,;]+/).map(function (s) { return String(s).trim(); }).filter(Boolean);
+        // Buang nama yang sendirinya NIHIL/0/- (mis. satu item "0" dalam list)
+        names = names.filter(function (n) { return !isNihil(n); });
+        if (names.length === 0) continue;
+        var nomers = String(r.nomerTidakHadir || '').split(/[\n,;]+/).map(function (s) { return String(s).trim(); });
+        for (var k = 0; k < names.length; k++) {
+          var nm = names[k];
+          // Golongkan tingkat berdasarkan teks nama (kunci di kolom Nama)
+          var t = detectTingkat(nm, r.kelas);
+          if (String(t) !== String(tingkat)) continue;
+          out.push({
+            kelas: r.kelas || '-', ruang: r.ruang || '-',
+            hariTanggal: r.hariTanggal || '-', mapel: r.mapel || '-',
+            pengawas: r.pengawas || '-', sehar: r.pesertaSeharusnya || 0,
+            tdkHadir: r.pesertaTidakHadir || 0,
+            nama: nm, nomer: nomers[k] || '-',
+            keterangan: r.keterangan || '-',
+            detectedTingkat: t
+          });
+        }
+      }
+      // Urut: Hari/Tanggal, Kelas, Mapel, Ruang
+      out.sort(function (a, b) {
         var da = normTanggal(a.hariTanggal), db = normTanggal(b.hariTanggal);
         if (da !== db) return da < db ? -1 : 1;
         var ka = kelasSortKey(a.kelas), kb = kelasSortKey(b.kelas);
@@ -2554,38 +2624,21 @@
         if (ma !== mb) return ma < mb ? -1 : 1;
         return extractRuangNum(a.ruang) - extractRuangNum(b.ruang);
       });
-      return rows;
+      return out;
     }
 
-    /** Pecah baris susulan jadi entri per-nama (satu siswa = satu baris di tabel). */
-    function expandSusulanNames(rows) {
-      var out = [];
-      for (var i = 0; i < rows.length; i++) {
-        var r = rows[i];
-        var names = String(r.namaTidakHadir || '').split(/[\n,;]+/).map(function (s) { return s.trim(); }).filter(Boolean);
-        var nomers = String(r.nomerTidakHadir || '').split(/[\n,;]+/).map(function (s) { return s.trim(); });
-        if (names.length === 0) {
-          // Tidak ada nama rinci → tetap buat 1 entri dengan tanda "—"
-          out.push({
-            kelas: r.kelas || '-', ruang: r.ruang || '-',
-            hariTanggal: r.hariTanggal || '-', mapel: r.mapel || '-',
-            pengawas: r.pengawas || '-', sehar: r.pesertaSeharusnya || 0,
-            tdkHadir: r.pesertaTidakHadir || 0,
-            nama: '—', nomer: '-', keterangan: r.keterangan || '-'
-          });
-        } else {
-          for (var k = 0; k < names.length; k++) {
-            out.push({
-              kelas: r.kelas || '-', ruang: r.ruang || '-',
-              hariTanggal: r.hariTanggal || '-', mapel: r.mapel || '-',
-              pengawas: r.pengawas || '-', sehar: r.pesertaSeharusnya || 0,
-              tdkHadir: r.pesertaTidakHadir || 0,
-              nama: names[k], nomer: nomers[k] || '-', keterangan: r.keterangan || '-'
-            });
-          }
-        }
-      }
-      return out;
+    /** Ambil seluruh entri susulan (gabungan 7+8+9) — untuk pratinjau. */
+    function getAllSusulanEntries(tanggal, mapel) {
+      var all = [];
+      [7, 8, 9].forEach(function (t) {
+        all = all.concat(getSusulanEntries(t, tanggal, mapel));
+      });
+      return all;
+    }
+
+    /** Kompatibilitas: bila ada pemanggilan lama getSusulanRows. */
+    function getSusulanRows(tingkat, tanggal, mapel) {
+      return getSusulanEntries(tingkat, tanggal, mapel);
     }
 
     /** Muat gambar logo sebagai dataURL (agar bisa di-embed di jsPDF).
@@ -2637,12 +2690,19 @@
     /**
      * Generate PDF "Daftar Peserta Susulan" untuk satu tingkat kelas.
      * Format: F4 Landscape (330×210 mm). Kop sekolah + logo Pemalang.
+     * @param tingkat  7 | 8 | 9
+     * @param entries  array entri (hasil getSusulanEntries) — satu per nama
+     * @param fileName nama file output
+     * @param opts     { returnBlob: boolean } → kembalikan Blob (utk zip-all)
+     * @param cb       callback(Blob|void)
      */
-    function generateSusulanPdf(tingkat, rows, fileName, cb) {
+    function generateSusulanPdf(tingkat, entries, fileName, opts, cb) {
       ensureJsPDF();
       var jsPDF = window.jspdf.jsPDF;
       var P = _newF4Doc_(), doc = P.doc, PW = P.PW, PH = P.PH;
-      var entries = expandSusulanNames(rows);
+      if (typeof opts === 'function') { cb = opts; opts = {}; }
+      opts = opts || {};
+      entries = entries || [];
 
       // Logo dimuat async (dataURL)
       _loadKopLogo(function (logo) {
@@ -2682,7 +2742,7 @@
             String(e.nama || '-'),
             String(e.mapel || '-'),
             String(e.kelas || '-'),
-            String(e.keterangan && e.keterangan !== 'NIHIL' ? e.keterangan : '-')
+            String(e.keterangan && !isNihil(e.keterangan) ? e.keterangan : '-')
           ];
         });
         doc.autoTable({
@@ -2720,24 +2780,30 @@
           }
         });
 
-        // Tanda tangan di kanan bawah (setelah tabel)
+        // Tanda tangan: rata kanan (x = PW - 12, align right), rapat & sedikit
+        // lebih ke kiri dari tepi. Jarak Ketua Panitia → Eriza dipersempit.
         var endY = doc.lastAutoTable ? doc.lastAutoTable.finalY : 80;
-        var ttY = Math.max(endY + 18, PH - 60);
-        // Tanggal saat ini (WIB), format "Moga, 6 Desember 2026"
+        var ttY = Math.max(endY + 16, PH - 58);
+        var ttX = PW - 14;          // tepi kanan halaman (margin 14mm)
         var dl = new Date().toLocaleDateString('id-ID', {
           timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric'
         });
         doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(0);
-        doc.text('Moga, ' + dl, PW - 70, ttY, { align: 'left' });
-        doc.text('Ketua Panitia,', PW - 70, ttY + 6);
-        // Spasi untuk tanda tangan
+        doc.text('Moga, ' + dl, ttX, ttY, { align: 'right' });
+        doc.text('Ketua Panitia,', ttX, ttY + 6, { align: 'right' });
+        // Spasi tanda tangan dipersempit (sebelumnya +32 → +22)
         doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
-        doc.text('Eriza Irma Ganarsih, S.Pd.', PW - 70, ttY + 32);
+        doc.text('Eriza Irma Ganarsih, S.Pd.', ttX, ttY + 22, { align: 'right' });
         doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
-        doc.text('NIP. 19820205 202421 2 024', PW - 70, ttY + 37);
+        doc.text('NIP. 19820205 202421 2 024', ttX, ttY + 27, { align: 'right' });
 
-        doc.save(fileName);
-        if (typeof cb === 'function') cb();
+        if (opts.returnBlob) {
+          var blob = doc.output('blob');
+          if (typeof cb === 'function') cb(blob);
+        } else {
+          doc.save(fileName);
+          if (typeof cb === 'function') cb();
+        }
       });
     }
 
@@ -2745,52 +2811,127 @@
     function downloadSusulanPdf(tingkat) {
       var tanggal = elSusulanTanggal.value || 'ALL';
       var mapel = elSusulanMapel.value || 'ALL';
-      var rows = getSusulanRows(tingkat, tanggal, mapel);
-      if (rows.length === 0) {
+      var entries = getSusulanEntries(tingkat, tanggal, mapel);
+      if (entries.length === 0) {
         showModal({
           kind: 'warning', title: 'Data Susulan Kosong',
           text: 'Tidak ada peserta susulan (tidak hadir) untuk Kelas ' + tingkat +
-                ' pada filter yang dipilih.'
+                ' pada filter yang dipilih. Baris dengan kolom Nama berisi 0 / - / ' +
+                'NIHIL / kosong dianggap semua hadir dan tidak masuk daftar.'
         });
         return;
       }
       var fn = 'daftar_susulan_kelas_' + tingkat + '_' + _ymdStamp_() + '.pdf';
       try {
-        generateSusulanPdf(tingkat, rows, fn, function () {
-          showToast('PDF susulan Kelas ' + tingkat + ' dibuat (' + rows.length + ' sesi).', 'success');
+        generateSusulanPdf(tingkat, entries, fn, {}, function () {
+          showToast('PDF susulan Kelas ' + tingkat + ' dibuat (' + entries.length + ' peserta).', 'success');
         });
       } catch (e) {
         alertError('Gagal Membuat PDF Susulan', e.message);
       }
     }
 
-    /** Download ketiga PDF (Kelas 7, 8, 9) berurutan. */
+    /**
+     * Download ketiga PDF (Kelas 7, 8, 9) sekaligus dalam SATU file .zip.
+     * Memakai JSZip supaya andal (browser sering memblokir multi-download
+     * berurutan). Tiap tingkat = satu file PDF terpisah di dalam zip.
+     * Kelas yang tidak punya susulan dilewati (tidak dimasukkan ke zip).
+     */
     function downloadSusulanAll() {
-      var seq = [7, 8, 9];
+      var tanggal = elSusulanTanggal.value || 'ALL';
+      var mapel = elSusulanMapel.value || 'ALL';
+      var stamp = _ymdStamp_();
+      var tasks = [7, 8, 9].map(function (t) {
+        return {
+          tingkat: t,
+          entries: getSusulanEntries(t, tanggal, mapel),
+          fileName: 'daftar_susulan_kelas_' + t + '_' + stamp + '.pdf'
+        };
+      });
+      var totalEntries = tasks.reduce(function (s, x) { return s + x.entries.length; }, 0);
+      if (totalEntries === 0) {
+        showModal({
+          kind: 'warning', title: 'Data Susulan Kosong',
+          text: 'Tidak ada peserta susulan untuk ketiga tingkat pada filter ini.'
+        });
+        return;
+      }
+      // Cek ketersediaan JSZip
+      if (typeof JSZip === 'undefined') {
+        // Fallback: unduh berurutan (kurang andal di sebagian browser)
+        showToast('JSZip belum termuat — mengunduh berurutan.', 'info');
+        _downloadSusulanAllSequential(tasks);
+        return;
+      }
+      elBtnSusulanAll.disabled = true;
+      elBtnSusulanAll.textContent = 'Memproses…';
+      var zip = new JSZip();
       var i = 0;
-      function next() {
-        if (i >= seq.length) {
-          showToast('3 file PDF susulan (Kelas 7, 8, 9) selesai dibuat.', 'success');
+      function step() {
+        if (i >= tasks.length) {
+          // Finalisasi & unduh zip
+          zip.generateAsync({ type: 'blob' }).then(function (blob) {
+            var zipName = 'daftar_susulan_semua_kelas_' + stamp + '.zip';
+            // Trigger unduhan zip
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url; a.download = zipName;
+            document.body.appendChild(a); a.click();
+            setTimeout(function () {
+              document.body.removeChild(a); URL.revokeObjectURL(url);
+            }, 1000);
+            elBtnSusulanAll.disabled = false;
+            elBtnSusulanAll.textContent = 'Semua Kelas (3 file)';
+            var made = tasks.filter(function (x) { return x.entries.length > 0; }).length;
+            showToast('ZIP selesai: ' + made + ' file PDF susulan (' + totalEntries + ' peserta).', 'success');
+          }).catch(function (err) {
+            elBtnSusulanAll.disabled = false;
+            elBtnSusulanAll.textContent = 'Semua Kelas (3 file)';
+            alertError('Gagal Membuat ZIP', err.message);
+          });
           return;
         }
-        var t = seq[i++];
-        var tanggal = elSusulanTanggal.value || 'ALL';
-        var mapel = elSusulanMapel.value || 'ALL';
-        var rows = getSusulanRows(t, tanggal, mapel);
-        if (rows.length === 0) {
-          showToast('Kelas ' + t + ': tidak ada peserta susulan, dilewati.', 'info');
-          setTimeout(next, 250);
+        var task = tasks[i++];
+        if (task.entries.length === 0) {
+          // Tidak ada susulan utk tingkat ini → lewati
+          setTimeout(step, 50);
           return;
         }
-        var fn = 'daftar_susulan_kelas_' + t + '_' + _ymdStamp_() + '.pdf';
         try {
-          generateSusulanPdf(t, rows, fn, function () {
-            showToast('Kelas ' + t + ' selesai.', 'success');
-            setTimeout(next, 400);  // jeda agar browser tidak memblokir multi-download
+          generateSusulanPdf(task.tingkat, task.entries, task.fileName, { returnBlob: true }, function (blob) {
+            if (blob) zip.file(task.fileName, blob);
+            showToast('Kelas ' + task.tingkat + ': ' + task.entries.length + ' peserta → zip', 'success');
+            setTimeout(step, 60);
           });
         } catch (e) {
-          alertError('Gagal Membuat PDF Susulan Kelas ' + t, e.message);
-          setTimeout(next, 400);
+          alertError('Gagal Membuat PDF Susulan Kelas ' + task.tingkat, e.message);
+          setTimeout(step, 60);
+        }
+      }
+      step();
+    }
+
+    /** Fallback bila JSZip tidak tersedia: unduh 3 PDF berurutan. */
+    function _downloadSusulanAllSequential(tasks) {
+      var i = 0;
+      function next() {
+        if (i >= tasks.length) {
+          showToast('Selesai mengunduh berurutan.', 'success');
+          return;
+        }
+        var task = tasks[i++];
+        if (task.entries.length === 0) {
+          showToast('Kelas ' + task.tingkat + ': tidak ada susulan, dilewati.', 'info');
+          setTimeout(next, 200);
+          return;
+        }
+        try {
+          generateSusulanPdf(task.tingkat, task.entries, task.fileName, {}, function () {
+            setTimeout(next, 500);
+          });
+        } catch (e) {
+          alertError('Gagal Membuat PDF Susulan Kelas ' + task.tingkat, e.message);
+          setTimeout(next, 500);
         }
       }
       next();
@@ -2839,19 +2980,24 @@
     function renderSusulanPreview() {
       var tanggal = elSusulanTanggal.value || 'ALL';
       var mapel = elSusulanMapel.value || 'ALL';
-      var all = [];
-      [7, 8, 9].forEach(function (t) {
-        all = all.concat(getSusulanRows(t, tanggal, mapel));
-      });
-      var entries = expandSusulanNames(all);
-      elSusulanPInfo.textContent = entries.length + ' peserta susulan';
+      var entries = getAllSusulanEntries(tanggal, mapel);
+      // Hitung per tingkat (untuk info)
+      var byT = { '7': 0, '8': 0, '9': 0 };
+      for (var c = 0; c < entries.length; c++) {
+        var dt = String(entries[c].detectedTingkat || '');
+        if (byT[dt] != null) byT[dt]++;
+      }
+      elSusulanPInfo.textContent =
+        entries.length + ' peserta susulan  ·  K7: ' + byT['7'] +
+        '  ·  K8: ' + byT['8'] + '  ·  K9: ' + byT['9'];
       // Judul pratinjau
       var tLbl = (tanggal && tanggal !== 'ALL') ? formatTanggal(tanggal) : 'Semua Tanggal';
       var mLbl = (mapel && mapel !== 'ALL') ? mapel : 'Semua Mapel';
       elSusulanPTitle.innerHTML = '&#128203; Daftar Anak Susulan — ' + tLbl + ' · ' + mLbl;
       if (entries.length === 0) {
         elSusulanTbody.innerHTML = '<tr><td colspan="11"><div class="state empty"><div class="icon">&#9989;</div>' +
-          'Tidak ada peserta susulan pada filter ini.</div></td></tr>';
+          'Tidak ada peserta susulan pada filter ini. Baris dengan kolom Nama berisi ' +
+          '0 / - / NIHIL / kosong dianggap semua hadir dan tidak masuk daftar.</div></td></tr>';
         return;
       }
       var html = '';

@@ -1,4 +1,4 @@
-# Aplikasi Pembaca Data Pengawasan Ujian — Versi 2.6
+# Aplikasi Pembaca Data Pengawasan Ujian — Versi 2.7
 
 Aplikasi web **read-only** berbasis Google Apps Script untuk mempermudah panitia
 membaca data kehadiran peserta ujian dari spreadsheet pusat. Versi 2.2 membawa
@@ -6,6 +6,26 @@ membaca data kehadiran peserta ujian dari spreadsheet pusat. Versi 2.2 membawa
 Fokus Kelas & Data Tabel per Kelas**, dan **PDF Per Hari multi-sesi** dengan
 **tampilan premium** (biru dongker SMP, kuning OSIS, hijau #46 Valentino Rossi,
 abu-netral).
+
+> Yang baru di v2.7:
+> - **Perbaikan kebocoran "NIIHIL"/"Niihil"**: typo varian NIHIL (Niihil,
+>   NIHILL, n i h i l, dll.) kini dikenali → tidak masuk daftar susulan.
+>   Termasuk `0`, `-`, kosong, TIDAK ADA, KOSONG, LENGKAP, SEMUA HADIR.
+> - **Penggolongan kelas berdasarkan kolom Nama**: tingkat (7/8/9) kini
+>   ditentukan dari teks di kolom "Nama Peserta Tidak Hadir" — mengenali
+>   `7`/`7A`/`7a`/`VII`/`vii`/`VIIA`/`viia` (→ Kelas 7), `8`/`VIII` (→ 8),
+>   `9`/`IX` (→ 9). Bila tidak terdeteksi, fallback ke field Kelas baris.
+>   Angka 7/8/9 dicocokkan sebagai token berdiri sendiri agar tidak salah
+>   tangkap tahun (2027) atau NIP.
+> - **Download All andal**: tombol "Semua Kelas (3 file)" kini membundle
+>   ketiga PDF (Kelas 7, 8, 9) ke dalam **satu file .zip** memakai JSZip —
+>   tidak lagi diblokir browser. Tiap tingkat tetap file PDF terpisah di
+>   dalam zip; tingkat tanpa susulan otomatis dilewati. Fallback berurutan
+>   tersedia bila JSZip gagal dimuat.
+> - **Posisi tanda tangan diperbaiki**: blok tanda tangan digeser ke kanan
+>   (rata kanan di margin 14 mm) — lebih ke kiri dari tepi — dan jarak
+>   "Ketua Panitia," → "Eriza Irma Ganarsih, S.Pd." dirapatkan (dari +32mm
+>   menjadi +22mm).
 
 > Yang baru di v2.6:
 > - **Kop PDF susulan disempurnakan**: "SMP N 1 MOGA" kini berukuran lebih

@@ -173,8 +173,11 @@ function doGet(e) {
 function _serveData_(params) {
   const t0   = Date.now();
   const force = params.force === '1' || params.force === 'true';
-  const sortMode = String(params.sort || 'kelas').toLowerCase() === 'ruang'
-                   ? 'ruang' : 'kelas';
+  // Default sort: 'ruang' (R1-R27). Alternatif: 'mapel', 'kelas'.
+  const sortMode = (function () {
+    var s = String(params.sort || 'ruang').toLowerCase();
+    return (s === 'kelas' || s === 'mapel') ? s : 'ruang';
+  })();
   const all  = _readAll_(force);
 
   const filters = {};
@@ -217,8 +220,9 @@ function _serveData_(params) {
     });
   }
 
-  if (sortMode === 'ruang') _sortByRuang_(rows);
-  else                      _sortByKelas_(rows);
+  if (sortMode === 'kelas')      _sortByKelas_(rows);
+  else if (sortMode === 'mapel') _sortByMapel_(rows);
+  else                           _sortByRuang_(rows);
 
   const payload = {
     ok        : true,
@@ -910,6 +914,24 @@ function _sortByKelas_(rows) {
  */
 function _sortByRuang_(rows) {
   rows.sort(function (a, b) {
+    var na = _extractRuangNum_(a && a.ruang);
+    var nb = _extractRuangNum_(b && b.ruang);
+    if (na !== nb) return na - nb;
+    return String(a && a.ruang || '').localeCompare(
+      String(b && b.ruang || ''), undefined, { numeric: true, sensitivity: 'base' });
+  });
+  return rows;
+}
+
+/**
+ * Urutkan baris by mata pelajaran (alfabet), tiebreak by ruang.
+ * Dipakai untuk rekap per mapel sesuai jadwal ujian.
+ */
+function _sortByMapel_(rows) {
+  rows.sort(function (a, b) {
+    var ma = String(a && a.mapel || '').toUpperCase();
+    var mb = String(b && b.mapel || '').toUpperCase();
+    if (ma !== mb) return ma < mb ? -1 : 1;
     var na = _extractRuangNum_(a && a.ruang);
     var nb = _extractRuangNum_(b && b.ruang);
     if (na !== nb) return na - nb;
