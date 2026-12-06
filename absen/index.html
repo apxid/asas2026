@@ -1331,7 +1331,7 @@
           <button type="button" id="btnSusulanKelas7" class="btn btn-primary">PDF Kelas 7</button>
           <button type="button" id="btnSusulanKelas8" class="btn btn-primary">PDF Kelas 8</button>
           <button type="button" id="btnSusulanKelas9" class="btn btn-primary">PDF Kelas 9</button>
-          <button type="button" id="btnSusulanSemua" class="btn btn-outline">Semua Kelas (3 file)</button>
+          <button type="button" id="btnSusulanSemua" class="btn btn-outline">Semua Kelas (1 PDF)</button>
         </div>
         <div class="susulan-info" id="susulanInfo">Memuat daftar mapel &amp; tanggal…</div>
       </div>
@@ -1431,8 +1431,6 @@
   <!-- jsPDF + autotable dari CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-  <!-- JSZip untuk bundle multi-PDF (download all susulan) jadi satu .zip -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
   <script>
   (function () {
@@ -1818,7 +1816,9 @@
       if (v === '') return true;
       // Angka nol (0, 0,0, 00, dll.) dianggap tidak ada yang tidak hadir
       if (/^0+[.,]?0*$/.test(v)) return true;
-      if (v === '-' || v === '—' || v === 'TIDAK ADA' || v === 'KOSONG' || v === 'LENGKAP' || v === 'SEMUA HADIR') return true;
+      // Kombinasi dash / underscore (-, ---, _, ___, —, –, ~) = kosong
+      if (/^[-_—–~.]+$/.test(v)) return true;
+      if (v === 'TIDAK ADA' || v === 'KOSONG' || v === 'LENGKAP' || v === 'SEMUA HADIR') return true;
       // Toleransi typo "NIHIL" (Niihil, NIHILL, NHIIL, dll.): hapus non-huruf
       // lalu dedupe huruf berurutan → "NIIHIL"/"NIHLL" → "NIHIL"
       var canon = v.replace(/[^A-Z]/g, '').replace(/([A-Z])\1+/g, '$1');
@@ -2692,17 +2692,33 @@
      * Format: F4 Landscape (330×210 mm). Kop sekolah + logo Pemalang.
      * @param tingkat  7 | 8 | 9
      * @param entries  array entri (hasil getSusulanEntries) — satu per nama
-     * @param fileName nama file output
-     * @param opts     { returnBlob: boolean } → kembalikan Blob (utk zip-all)
-     * @param cb       callback(Blob|void)
+     * @param fileName nama file output (mode standalone)
+     * @param opts     { sharedDoc }
+     *                - sharedDoc : objek jsPDF bersama (utk merge multi-tingkat).
+     *                              Bila diberikan, gambar ke dokumen tsb mulai
+     *                              halaman baru dan TIDAK save/output.
+     * @param cb       callback(void|sharedDoc)
      */
     function generateSusulanPdf(tingkat, entries, fileName, opts, cb) {
       ensureJsPDF();
       var jsPDF = window.jspdf.jsPDF;
-      var P = _newF4Doc_(), doc = P.doc, PW = P.PW, PH = P.PH;
+      var P = _newF4Doc_(), PW = P.PW, PH = P.PH;
       if (typeof opts === 'function') { cb = opts; opts = {}; }
       opts = opts || {};
       entries = entries || [];
+      // Mode shared-doc: pakai dokumen yang sama, mulai di halaman baru
+      var shared = !!opts.sharedDoc;
+      var doc = shared ? opts.sharedDoc : P.doc;
+      if (shared) {
+        // Halaman baru untuk tingkat ini — KECUALI bila ini tingkat pertama
+        // (dokumen baru dari _newF4Doc_ sudah punya 1 halaman kosong kosong).
+        // Tandai dengan _susulanStarted bahwa drawing sudah dimulai.
+        if (doc._susulanStarted) {
+          doc.addPage();
+        } else {
+          doc._susulanStarted = true; // pakai halaman awal yang sudah ada
+        }
+      }
 
       // Logo dimuat async (dataURL)
       _loadKopLogo(function (logo) {
@@ -2745,8 +2761,10 @@
             String(e.keterangan && !isNihil(e.keterangan) ? e.keterangan : '-')
           ];
         });
+        // startY: selalu 56 (kop+judul di atas, tabel mulai y=56)
+        var startY = 56;
         doc.autoTable({
-          startY: 56,
+          startY: startY,
           head: [['NO', 'HARI, TANGGAL', 'NAMA', 'MATA PELAJARAN', 'KELAS', 'KET. TIDAK HADIR']],
           body: body.length ? body : [['', '', '(Tidak ada peserta susulan)', '', '', '']],
           // All-border: garis grid di semua sel + teks isi hitam pekat
@@ -2780,26 +2798,27 @@
           }
         });
 
-        // Tanda tangan: rata kanan (x = PW - 12, align right), rapat & sedikit
-        // lebih ke kiri dari tepi. Jarak Ketua Panitia → Eriza dipersempit.
+        // Tanda tangan: rata KIRI, tepi kiri sejajar dengan border antara
+        // kolom KELAS dan KET. TIDAK HADIR (x = margin 12 + 14+50+70+55+25 = 226mm).
+        // Jarak Ketua Panitia → Eriza dipersempit (rapat).
         var endY = doc.lastAutoTable ? doc.lastAutoTable.finalY : 80;
         var ttY = Math.max(endY + 16, PH - 58);
-        var ttX = PW - 14;          // tepi kanan halaman (margin 14mm)
+        var ttX = 226;             // = batas kolom KELAS | KET. TIDAK HADIR
         var dl = new Date().toLocaleDateString('id-ID', {
           timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric'
         });
         doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(0);
-        doc.text('Moga, ' + dl, ttX, ttY, { align: 'right' });
-        doc.text('Ketua Panitia,', ttX, ttY + 6, { align: 'right' });
+        doc.text('Moga, ' + dl, ttX, ttY, { align: 'left' });
+        doc.text('Ketua Panitia,', ttX, ttY + 6, { align: 'left' });
         // Spasi tanda tangan dipersempit (sebelumnya +32 → +22)
         doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
-        doc.text('Eriza Irma Ganarsih, S.Pd.', ttX, ttY + 22, { align: 'right' });
+        doc.text('Eriza Irma Ganarsih, S.Pd.', ttX, ttY + 22, { align: 'left' });
         doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
-        doc.text('NIP. 19820205 202421 2 024', ttX, ttY + 27, { align: 'right' });
+        doc.text('NIP. 19820205 202421 2 024', ttX, ttY + 27, { align: 'left' });
 
-        if (opts.returnBlob) {
-          var blob = doc.output('blob');
-          if (typeof cb === 'function') cb(blob);
+        if (shared) {
+          // Mode merge: kembalikan dokumen bersama, jangan save/output
+          if (typeof cb === 'function') cb(doc);
         } else {
           doc.save(fileName);
           if (typeof cb === 'function') cb();
@@ -2832,21 +2851,17 @@
     }
 
     /**
-     * Download ketiga PDF (Kelas 7, 8, 9) sekaligus dalam SATU file .zip.
-     * Memakai JSZip supaya andal (browser sering memblokir multi-download
-     * berurutan). Tiap tingkat = satu file PDF terpisah di dalam zip.
-     * Kelas yang tidak punya susulan dilewati (tidak dimasukkan ke zip).
+     * Download ketiga tingkat (Kelas 7, 8, 9) sebagai SATU file PDF gabungan.
+     * Tiap tingkat = satu/halaman bagian terpisah di dalam dokumen yang sama
+     * (kop + judul "KELAS X" + tabel + tanda tangan masing-masing). Tingkat
+     * tanpa susulan otomatis dilewati (tidak dibuatkan halaman).
      */
     function downloadSusulanAll() {
       var tanggal = elSusulanTanggal.value || 'ALL';
       var mapel = elSusulanMapel.value || 'ALL';
       var stamp = _ymdStamp_();
       var tasks = [7, 8, 9].map(function (t) {
-        return {
-          tingkat: t,
-          entries: getSusulanEntries(t, tanggal, mapel),
-          fileName: 'daftar_susulan_kelas_' + t + '_' + stamp + '.pdf'
-        };
+        return { tingkat: t, entries: getSusulanEntries(t, tanggal, mapel) };
       });
       var totalEntries = tasks.reduce(function (s, x) { return s + x.entries.length; }, 0);
       if (totalEntries === 0) {
@@ -2856,51 +2871,47 @@
         });
         return;
       }
-      // Cek ketersediaan JSZip
-      if (typeof JSZip === 'undefined') {
-        // Fallback: unduh berurutan (kurang andal di sebagian browser)
-        showToast('JSZip belum termuat — mengunduh berurutan.', 'info');
-        _downloadSusulanAllSequential(tasks);
+      // Hanya proses tingkat yang punya susulan
+      tasks = tasks.filter(function (x) { return x.entries.length > 0; });
+      if (tasks.length === 0) {
+        showModal({
+          kind: 'warning', title: 'Data Susulan Kosong',
+          text: 'Tidak ada peserta susulan untuk ketiga tingkat pada filter ini.'
+        });
         return;
       }
+
+      ensureJsPDF();
       elBtnSusulanAll.disabled = true;
       elBtnSusulanAll.textContent = 'Memproses…';
-      var zip = new JSZip();
+
+      // Buat satu dokumen bersama F4 Landscape
+      var P = _newF4Doc_(), sharedDoc = P.doc;
+      // Hapus halaman awal kosong bawaan; tiap tingkat akan addPage sendiri
+      // (generateSusulanPdf shared mode: addPage bila halaman sudah ada).
+      // Pendekatan: biarkan halaman pertama dipakai tingkat ke-0.
       var i = 0;
       function step() {
         if (i >= tasks.length) {
-          // Finalisasi & unduh zip
-          zip.generateAsync({ type: 'blob' }).then(function (blob) {
-            var zipName = 'daftar_susulan_semua_kelas_' + stamp + '.zip';
-            // Trigger unduhan zip
-            var url = URL.createObjectURL(blob);
-            var a = document.createElement('a');
-            a.href = url; a.download = zipName;
-            document.body.appendChild(a); a.click();
-            setTimeout(function () {
-              document.body.removeChild(a); URL.revokeObjectURL(url);
-            }, 1000);
+          // Semua tingkat selesai → simpan satu file PDF gabungan
+          try {
+            var fn = 'daftar_susulan_semua_kelas_' + stamp + '.pdf';
+            sharedDoc.save(fn);
             elBtnSusulanAll.disabled = false;
-            elBtnSusulanAll.textContent = 'Semua Kelas (3 file)';
-            var made = tasks.filter(function (x) { return x.entries.length > 0; }).length;
-            showToast('ZIP selesai: ' + made + ' file PDF susulan (' + totalEntries + ' peserta).', 'success');
-          }).catch(function (err) {
+            elBtnSusulanAll.textContent = 'Semua Kelas (1 PDF)';
+            showToast('PDF gabungan selesai: ' + tasks.length + ' tingkat (' +
+                      totalEntries + ' peserta).', 'success');
+          } catch (e) {
             elBtnSusulanAll.disabled = false;
-            elBtnSusulanAll.textContent = 'Semua Kelas (3 file)';
-            alertError('Gagal Membuat ZIP', err.message);
-          });
+            elBtnSusulanAll.textContent = 'Semua Kelas (1 PDF)';
+            alertError('Gagal Menyimpan PDF Gabungan', e.message);
+          }
           return;
         }
         var task = tasks[i++];
-        if (task.entries.length === 0) {
-          // Tidak ada susulan utk tingkat ini → lewati
-          setTimeout(step, 50);
-          return;
-        }
         try {
-          generateSusulanPdf(task.tingkat, task.entries, task.fileName, { returnBlob: true }, function (blob) {
-            if (blob) zip.file(task.fileName, blob);
-            showToast('Kelas ' + task.tingkat + ': ' + task.entries.length + ' peserta → zip', 'success');
+          generateSusulanPdf(task.tingkat, task.entries, '', { sharedDoc: sharedDoc }, function () {
+            showToast('Kelas ' + task.tingkat + ': ' + task.entries.length + ' peserta → digabung', 'success');
             setTimeout(step, 60);
           });
         } catch (e) {
@@ -2909,32 +2920,6 @@
         }
       }
       step();
-    }
-
-    /** Fallback bila JSZip tidak tersedia: unduh 3 PDF berurutan. */
-    function _downloadSusulanAllSequential(tasks) {
-      var i = 0;
-      function next() {
-        if (i >= tasks.length) {
-          showToast('Selesai mengunduh berurutan.', 'success');
-          return;
-        }
-        var task = tasks[i++];
-        if (task.entries.length === 0) {
-          showToast('Kelas ' + task.tingkat + ': tidak ada susulan, dilewati.', 'info');
-          setTimeout(next, 200);
-          return;
-        }
-        try {
-          generateSusulanPdf(task.tingkat, task.entries, task.fileName, {}, function () {
-            setTimeout(next, 500);
-          });
-        } catch (e) {
-          alertError('Gagal Membuat PDF Susulan Kelas ' + task.tingkat, e.message);
-          setTimeout(next, 500);
-        }
-      }
-      next();
     }
 
     function _ymdStamp_() {
