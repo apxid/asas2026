@@ -3216,32 +3216,53 @@
           var tableY = ringkasY + 14;
           var theRows = g.rows;
           var dayStartPage = doc.internal.getCurrentPageInfo().pageNumber;
+          // Susun isi kolom KETERANGAN: NIHIL bila tak ada yang absen,
+          // kalau ada → daftar nama peserta tidak masuk (+ nomer bila ada).
+          function _ketCell(r) {
+            var nama = String(r.namaTidakHadir || '').trim();
+            if (isNihil(nama)) return 'NIHIL';
+            var nomer = String(r.nomerTidakHadir || '').trim();
+            if (nomer && !isNihil(nomer)) {
+              // Pisahkan multiple nama (umumnya dipisah koma/titik koma/newline)
+              var names = nama.split(/[,;\n]+/).map(function (x) {
+                return x.trim();
+              }).filter(Boolean);
+              var nums = nomer.split(/[,;\n]+/).map(function (x) {
+                return x.trim();
+              }).filter(Boolean);
+              var parts = [];
+              for (var i = 0; i < names.length; i++) {
+                parts.push(names[i] + (nums[i] ? ' (' + nums[i] + ')' : ''));
+              }
+              return parts.join(', ');
+            }
+            return nama;
+          }
           doc.autoTable({
             startY: tableY,
-            head: [['Kelas', 'Ruang', 'Hari/Tanggal', 'Mata Pelajaran', 'Pengawas',
-                    'Sehar.', 'Hadir', 'Tdk', 'Nama Peserta Tidak Hadir', 'Nomer', 'Keterangan']],
-            body: theRows.map(function (r) {
+            head: [['No', 'Ruang', 'Mata Pelajaran', 'Keterangan']],
+            body: theRows.map(function (r, i) {
               return [
-                r.kelas || '-', r.ruang || '-', r.hariTanggal || '-', r.mapel || '-',
-                r.pengawas || '-', r.pesertaSeharusnya || 0, r.pesertaHadir || 0,
-                r.pesertaTidakHadir || 0, r.namaTidakHadir || '-', r.nomerTidakHadir || '-',
-                r.keterangan || '-'
+                String(i + 1),
+                r.ruang || '-',
+                r.mapel || '-',
+                _ketCell(r)
               ];
             }),
             styles: {
-              fontSize: 8, cellPadding: 2, overflow: 'linebreak',
+              fontSize: 9, cellPadding: 2.5, overflow: 'linebreak',
               lineColor: [11, 36, 71], lineWidth: 0.2, textColor: [0, 0, 0]
             },
             headStyles: {
-              fillColor: [11, 36, 71], textColor: 255, fontSize: 8, halign: 'center',
+              fillColor: [11, 36, 71], textColor: 255, fontSize: 9, halign: 'center',
               lineColor: [11, 36, 71], lineWidth: 0.2
             },
             alternateRowStyles: { fillColor: [245, 247, 250] },
             columnStyles: {
-              0: { cellWidth: 18 }, 1: { cellWidth: 18 }, 2: { cellWidth: 32 },
-              3: { cellWidth: 34 }, 4: { cellWidth: 34 }, 5: { cellWidth: 12 },
-              6: { cellWidth: 12 }, 7: { cellWidth: 10 }, 8: { cellWidth: 70 },
-              9: { cellWidth: 26 }, 10: { cellWidth: 36 }
+              0: { cellWidth: 14, halign: 'center' },        // No
+              1: { cellWidth: 44, halign: 'center' },        // Ruang
+              2: { cellWidth: 86 },                          // Mata Pelajaran
+              3: { cellWidth: 158 }                          // Keterangan (sisanya)
             },
             // bottom 52 → sisakan ruang untuk blok ttd (~35mm) + footer
             margin: { left: 14, right: 14, top: tableY, bottom: 52 },
