@@ -1372,7 +1372,7 @@
     <div class="rekap rekap-asas-panel">
       <div class="rekap-head">
         <h2><span class="ico">&#128196;</span>Rekapitulasi Kehadiran Peserta ASAS</h2>
-        <span class="info">Cetak rekap lengkap seluruh sesi pengawasan ujian. Dilengkapi <b>kop sekolah + logo Pemalang</b>, tabel 11 kolom, ringkasan, dan <b>tanda tangan Ketua Panitia</b>. Format: F4 Landscape (33×21 cm).</span>
+        <span class="info">Cetak rekap kehadiran <b>per hari</b> selama ujian berlangsung (5–11 Desember 2026), urut kronologis. Tiap hari = bagian terpisah berisi kop sekolah + logo, ringkasan harian, tabel 11 kolom, dan <b>tanda tangan Ketua Panitia</b>. Format: F4 Landscape (33×21 cm).</span>
       </div>
       <div class="rekap-body">
         <div class="rekap-fields">
@@ -3032,21 +3032,45 @@
             String(r.mapel || '').trim().toUpperCase() !== String(mapel).trim().toUpperCase()) return false;
         return true;
       });
-      // Urut: tanggal, lalu urutan sesi mapel (bila ada di jadwal), lalu ruang.
-      rows.sort(function (a, b) {
-        var da = normTanggal(a.hariTanggal), db = normTanggal(b.hariTanggal);
-        if (da !== db) return da < db ? -1 : 1;
-        var order = mapelScheduleOrder(da);
-        var rank = {};
-        for (var i = 0; i < order.length; i++) rank[order[i]] = i;
-        var ma = String(a.mapel || '').toUpperCase();
-        var mb = String(b.mapel || '').toUpperCase();
-        var ra = (ma in rank) ? rank[ma] : 9999;
-        var rb = (mb in rank) ? rank[mb] : 9999;
-        if (ra !== rb) return ra - rb;
-        return extractRuangNum(a.ruang) - extractRuangNum(b.ruang);
-      });
+      // TANPA sortir di sini — pengurutan per-hari (sesuai jadwal + ruang)
+      // dilakukan di tiap section harian generateRekapitulasiPdf via
+      // sortByScheduleThenRuang(). Pengelompokan & urut kronologis juga
+      // ditangani di sana.
       return rows;
+    }
+
+    /**
+     * Kelompokkan baris berdasarkan tanggal (ISO YYYY-MM-DD), urut kronologis.
+     * Hasil: [{ tanggal: 'YYYY-MM-DD', rows: [...] }, ...]
+     * Hanya tanggal yang punya baris yang dimasukkan. Urutan mengikuti
+     * jadwal ujian (5,7,8,9,10,11 Des) bila ada; sisanya urut alfabet.
+     */
+    function groupRekapAsasByDate(rows) {
+      var map = {};
+      var order = [];
+      for (var i = 0; i < rows.length; i++) {
+        var t = normTanggal(rows[i].hariTanggal);
+        if (!t) continue;
+        if (!map[t]) { map[t] = []; order.push(t); }
+        map[t].push(rows[i]);
+      }
+      // Urut kronologis: ikuti urutan tanggal di jadwal, lalu sisanya urut
+      var jadwalOrder = [];
+      if (scheduleData && scheduleData.schedule) {
+        for (var j = 0; j < scheduleData.schedule.length; j++) {
+          jadwalOrder.push(scheduleData.schedule[j].tanggal);
+        }
+      }
+      order.sort(function (a, b) {
+        var ia = jadwalOrder.indexOf(a), ib = jadwalOrder.indexOf(b);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+        return a < b ? -1 : (a > b ? 1 : 0);
+      });
+      return order.map(function (t) {
+        return { tanggal: t, rows: sortByScheduleThenRuang(map[t].slice(), t) };
+      });
     }
 
     /**
@@ -3081,14 +3105,24 @@
     }
 
     /**
-     * Generate PDF Rekapitulasi Kehadiran Peserta ASAS.
+     * Generate PDF Rekapitulasi Kehadiran Peserta ASAS — DISUSUN PER HARI.
+     * Baris dikelompokkan per tanggal, urut kronologis sesuai jadwal ujian
+     * (5,7,8,9,10,11 Desember 2026). Tiap hari = satu bagian terpisah:
+     *   - halaman baru (kecuali hari pertama)
+     *   - kop sekolah + logo
+     *   - judul "REKAPITULASI KEHADIRAN PESERTA ASAS"
+     *   - header hari (Hari, Tanggal + total sesi hari itu)
+     *   - kotak ringkasan harian (ruang/sesi/sehar./hadir/tdk/%)
+     *   - tabel 11 kolom (diurut sesuai jadwal mapel lalu ruang)
+     *   - bila hari tsb melebar ke halaman baru → kop diulang
+     * Tanda tangan Ketua Panitia + footer dicetak di halaman terakhir saja.
+     *
      * @param rows      hasil getRekapAsasRows()
      * @param tanggal   filter tanggal (atau 'ALL')
      * @param tingkat   filter tingkat (atau 'ALL')
      * @param mapel     filter mapel (atau 'ALL')
      * @param fileName  nama file output
-     * @param opts      { sharedDoc, sharedStarted, skipTitle }
-     *                  - sharedDoc : dokumen jsPDF bersama (untuk merge per-tingkat)
+     * @param opts      { sharedDoc } untuk merge per-tingkat
      * @param cb        callback()
      */
     function generateRekapitulasiPdf(rows, tanggal, tingkat, mapel, fileName, opts, cb) {
@@ -3102,101 +3136,127 @@
       var shared = !!opts.sharedDoc;
       var doc = shared ? opts.sharedDoc : P.doc;
       if (shared) {
-        if (doc._rekapAsasStarted) {
-          doc.addPage();
-        } else {
-          doc._rekapAsasStarted = true;
-        }
+        if (doc._rekapAsasStarted) doc.addPage();
+        else doc._rekapAsasStarted = true;
       }
 
-      // Logo async (dataURL) lalu gambar seluruh halaman.
+      // Kelompokkan per tanggal, urut kronologis sesuai jadwal
+      var dayGroups = groupRekapAsasByDate(rows);
+
+      // Label rentang tanggal (untuk footer/info)
+      var rentangLabel = '';
+      if (dayGroups.length > 0) {
+        rentangLabel = formatTanggal(dayGroups[0].tanggal);
+        if (dayGroups.length > 1) {
+          rentangLabel += ' s/d ' + formatTanggal(dayGroups[dayGroups.length - 1].tanggal);
+        }
+      }
+      var judulTingkat = (tingkat && tingkat !== 'ALL') ? ' — KELAS ' + tingkat : '';
+
+      // Logo async (dataURL) lalu gambar seluruh dokumen.
       _loadKopLogo(function (logo) {
-        var kopY = _drawKop_(doc, PW, logo);   // ~32 mm
+        var isFirstDay = true;
 
-        // Judul
-        doc.setTextColor(11, 36, 71);
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
-        doc.text('REKAPITULASI KEHADIRAN PESERTA ASAS', PW / 2, kopY + 6, { align: 'center' });
-        var judulTingkat = (tingkat && tingkat !== 'ALL') ? ' — KELAS ' + tingkat : '';
-        doc.setFontSize(12);
-        doc.text('UJIAN SEKOLAH' + judulTingkat, PW / 2, kopY + 12, { align: 'center' });
-        // Info filter + total
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(80);
-        var filterInfo = _rekapAsasFilterLabel(tanggal, tingkat, mapel) +
-                         '    |    Total: ' + rows.length + ' sesi pengawasan';
-        doc.text(filterInfo, PW / 2, kopY + 18, { align: 'center' });
+        dayGroups.forEach(function (g, dayIdx) {
+          if (!isFirstDay) doc.addPage();
+          isFirstDay = false;
 
-        // Ringkasan kehadiran (kotak kecil di atas tabel)
-        var s = computeSummary(rows);
-        var ringkasY = kopY + 24;   // ~56
-        doc.setDrawColor(11, 36, 71); doc.setLineWidth(0.3);
-        doc.setFillColor(245, 247, 250);
-        doc.rect(14, ringkasY, PW - 28, 12, 'FD');
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(11, 36, 71);
-        doc.text('RINGKASAN:', 18, ringkasY + 4.5);
-        doc.setFont('helvetica', 'normal'); doc.setTextColor(0);
-        var ringkasTxt = 'Ruang dipantau: ' + s.jumlahRuang +
-                         '   ·   Sesi: ' + s.jumlahSesi +
-                         '   ·   Seharusnya: ' + s.pesertaSeharusnya +
-                         '   ·   Hadir: ' + s.pesertaHadir +
-                         '   ·   Tidak Hadir: ' + s.pesertaTidakHadir +
-                         '   ·   % Hadir: ' + s.persentaseHadir + '%';
-        doc.text(ringkasTxt, 18, ringkasY + 9);
+          // Kop sekolah
+          var kopY = _drawKop_(doc, PW, logo);
 
-        // Tabel 11 kolom (sama struktur seperti generatePdf)
-        var tableY = ringkasY + 16;   // ~72
-        doc.autoTable({
-          startY: tableY,
-          head: [['Kelas', 'Ruang', 'Hari/Tanggal', 'Mata Pelajaran', 'Pengawas',
-                  'Sehar.', 'Hadir', 'Tdk', 'Nama Peserta Tidak Hadir', 'Nomer', 'Keterangan']],
-          body: rows.length ? rows.map(function (r) {
-            return [
-              r.kelas || '-', r.ruang || '-', r.hariTanggal || '-', r.mapel || '-',
-              r.pengawas || '-', r.pesertaSeharusnya || 0, r.pesertaHadir || 0,
-              r.pesertaTidakHadir || 0, r.namaTidakHadir || '-', r.nomerTidakHadir || '-',
-              r.keterangan || '-'
-            ];
-          }) : [['', '', '(Tidak ada data pada filter ini)', '', '', '', '', '', '', '', '']],
-          styles: {
-            fontSize: 8, cellPadding: 2, overflow: 'linebreak',
-            lineColor: [11, 36, 71], lineWidth: 0.2, textColor: [0, 0, 0]
-          },
-          headStyles: {
-            fillColor: [11, 36, 71], textColor: 255, fontSize: 8, halign: 'center',
-            lineColor: [11, 36, 71], lineWidth: 0.2
-          },
-          alternateRowStyles: { fillColor: [245, 247, 250] },
-          columnStyles: {
-            0: { cellWidth: 18 }, 1: { cellWidth: 18 }, 2: { cellWidth: 32 },
-            3: { cellWidth: 34 }, 4: { cellWidth: 34 }, 5: { cellWidth: 12 },
-            6: { cellWidth: 12 }, 7: { cellWidth: 10 }, 8: { cellWidth: 70 },
-            9: { cellWidth: 26 }, 10: { cellWidth: 36 }
-          },
-          margin: { left: 14, right: 14, top: tableY, bottom: 40 },
-          didDrawPage: function () {
-            // Ulangi kop di tiap halaman baru (bukan halaman pertama)
-            var pn = doc.internal.getCurrentPageInfo().pageNumber;
-            if (pn > 1) {
-              _drawKop_(doc, PW, logo);
-              doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(120);
-              doc.text('REKAPITULASI KEHADIRAN PESERTA ASAS (lanjutan)',
-                       PW / 2, 38, { align: 'center' });
+          // Judul utama (cetak di tiap awal hari)
+          doc.setTextColor(11, 36, 71);
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
+          doc.text('REKAPITULASI KEHADIRAN PESERTA ASAS', PW / 2, kopY + 6, { align: 'center' });
+          doc.setFontSize(12);
+          doc.text('UJIAN SEKOLAH' + judulTingkat, PW / 2, kopY + 12, { align: 'center' });
+
+          // Header hari: strip biru dongker + aksen kuning + label hari ke-i
+          var hariLabel = formatTanggal(g.tanggal);
+          doc.setFillColor(11, 36, 71);
+          doc.rect(14, kopY + 16, PW - 28, 8, 'F');
+          doc.setFillColor(245, 197, 24);
+          doc.rect(14, kopY + 24, PW - 28, 0.8, 'F');
+          doc.setTextColor(255, 255, 255);
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
+          doc.text('HARI KE-' + (dayIdx + 1) + '  —  ' + hariLabel +
+                   '   (' + g.rows.length + ' sesi)', PW / 2, kopY + 21.5, { align: 'center' });
+
+          // Kotak ringkasan HARIAN
+          var s = computeSummary(g.rows);
+          var ringkasY = kopY + 28;
+          doc.setDrawColor(11, 36, 71); doc.setLineWidth(0.3);
+          doc.setFillColor(245, 247, 250);
+          doc.rect(14, ringkasY, PW - 28, 10, 'FD');
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(11, 36, 71);
+          doc.text('RINGKASAN HARI INI:', 18, ringkasY + 4);
+          doc.setFont('helvetica', 'normal'); doc.setTextColor(0);
+          var ringkasTxt = 'Ruang: ' + s.jumlahRuang +
+                           '   ·   Sesi: ' + s.jumlahSesi +
+                           '   ·   Seharusnya: ' + s.pesertaSeharusnya +
+                           '   ·   Hadir: ' + s.pesertaHadir +
+                           '   ·   Tidak Hadir: ' + s.pesertaTidakHadir +
+                           '   ·   % Hadir: ' + s.persentaseHadir + '%';
+          doc.text(ringkasTxt, 18, ringkasY + 8);
+
+          // Tabel 11 kolom untuk hari ini
+          var tableY = ringkasY + 14;
+          var theRows = g.rows;
+          doc.autoTable({
+            startY: tableY,
+            head: [['Kelas', 'Ruang', 'Hari/Tanggal', 'Mata Pelajaran', 'Pengawas',
+                    'Sehar.', 'Hadir', 'Tdk', 'Nama Peserta Tidak Hadir', 'Nomer', 'Keterangan']],
+            body: theRows.map(function (r) {
+              return [
+                r.kelas || '-', r.ruang || '-', r.hariTanggal || '-', r.mapel || '-',
+                r.pengawas || '-', r.pesertaSeharusnya || 0, r.pesertaHadir || 0,
+                r.pesertaTidakHadir || 0, r.namaTidakHadir || '-', r.nomerTidakHadir || '-',
+                r.keterangan || '-'
+              ];
+            }),
+            styles: {
+              fontSize: 8, cellPadding: 2, overflow: 'linebreak',
+              lineColor: [11, 36, 71], lineWidth: 0.2, textColor: [0, 0, 0]
+            },
+            headStyles: {
+              fillColor: [11, 36, 71], textColor: 255, fontSize: 8, halign: 'center',
+              lineColor: [11, 36, 71], lineWidth: 0.2
+            },
+            alternateRowStyles: { fillColor: [245, 247, 250] },
+            columnStyles: {
+              0: { cellWidth: 18 }, 1: { cellWidth: 18 }, 2: { cellWidth: 32 },
+              3: { cellWidth: 34 }, 4: { cellWidth: 34 }, 5: { cellWidth: 12 },
+              6: { cellWidth: 12 }, 7: { cellWidth: 10 }, 8: { cellWidth: 70 },
+              9: { cellWidth: 26 }, 10: { cellWidth: 36 }
+            },
+            margin: { left: 14, right: 14, top: tableY, bottom: 14 },
+            didDrawPage: function (data) {
+              // Ulangi kop + header hari bila tabel hari ini meluas ke halaman baru
+              var pn = doc.internal.getCurrentPageInfo().pageNumber;
+              if (pn > 1 && data && data.pageCount > 1) {
+                var ky2 = _drawKop_(doc, PW, logo);
+                doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(120);
+                doc.text('REKAPITULASI KEHADIRAN PESERTA ASAS — ' + hariLabel + ' (lanjutan)',
+                         PW / 2, ky2 + 6, { align: 'center' });
+              }
             }
-          }
+          });
         });
 
-        // Tanda tangan Ketua Panitia (di halaman terakhir, di bawah tabel)
+        // === Tanda tangan Ketua Panitia — di halaman terakhir, di bawah tabel ===
         var endY = doc.lastAutoTable ? doc.lastAutoTable.finalY : 90;
         _drawTtdKetuaPanitia_(doc, PH, endY);
 
-        // Footer tiap halaman
+        // === Footer tiap halaman ===
         var pageCount = doc.internal.getNumberOfPages();
         var ts = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
+        var footLeft = 'Diunduh: ' + ts + '  |  Rekapitulasi Kehadiran Peserta ASAS' +
+                       (rentangLabel ? '  |  ' + rentangLabel : '') +
+                       '  |  F4 Landscape  |  Read-only';
         for (var p = 1; p <= pageCount; p++) {
           doc.setPage(p);
           doc.setFontSize(7); doc.setTextColor(150);
-          doc.text('Diunduh: ' + ts + '  |  Rekapitulasi Kehadiran Peserta ASAS  |  F4 Landscape  |  Read-only',
-                   14, PH - 7);
+          doc.text(footLeft, 14, PH - 7);
           doc.text('Halaman ' + p + '/' + pageCount, PW - 14, PH - 7, { align: 'right' });
         }
 
@@ -3224,9 +3284,10 @@
       }
       var tingkatTag = (tingkat && tingkat !== 'ALL') ? '_kelas' + tingkat : '';
       var fn = 'rekapitulasi_kehadiran_asas' + tingkatTag + '_' + _ymdStamp_() + '.pdf';
+      var nHari = groupRekapAsasByDate(rows).length;
       try {
         generateRekapitulasiPdf(rows, tanggal, tingkat, mapel, fn, {}, function () {
-          showToast('PDF Rekapitulasi dibuat (' + rows.length + ' sesi).', 'success');
+          showToast('PDF Rekapitulasi dibuat — ' + nHari + ' hari · ' + rows.length + ' sesi.', 'success');
         });
       } catch (e) {
         alertError('Gagal Membuat PDF Rekapitulasi', e.message);
