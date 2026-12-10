@@ -3088,8 +3088,18 @@
      * Gambar blok tanda tangan Ketua Panitia (sama posisi/rumus seperti
      * PDF daftar susulan). Rata kiri di x = 226 mm (batas kolom KELAS | KET.).
      */
+    /**
+     * Gambar blok tanda tangan Ketua Panitia.
+     * @param doc   dokumen jsPDF
+     * @param PH    tinggi halaman (mm) — hanya dipakai sbg fallback
+     * @param endY  Y batas bawah konten sebelumnya (tabel). Ttd mulai
+     *              endY+8 (menempel di bawah tabel, TANPA space kosong).
+     *              Bila endY terlalu besar (mendekati bawah), ttd didorong
+     *              ke halaman baru oleh pemanggil.
+     * @returns Y batas bawah blok ttd.
+     */
     function _drawTtdKetuaPanitia_(doc, PH, endY) {
-      var ttY = Math.max(endY + 16, PH - 58);
+      var ttY = endY + 8;                 // menempel di bawah tabel
       var ttX = 226;
       var dl = new Date().toLocaleDateString('id-ID', {
         timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric'
@@ -3097,6 +3107,7 @@
       doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(0);
       doc.text('Moga, ' + dl, ttX, ttY, { align: 'left' });
       doc.text('Ketua Panitia,', ttX, ttY + 6, { align: 'left' });
+      // ruang tanda tangan ~14mm
       doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
       doc.text('Eriza Irma Ganarsih, S.Pd.', ttX, ttY + 22, { align: 'left' });
       doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
@@ -3115,7 +3126,9 @@
      *   - kotak ringkasan harian (ruang/sesi/sehar./hadir/tdk/%)
      *   - tabel 11 kolom (diurut sesuai jadwal mapel lalu ruang)
      *   - bila hari tsb melebar ke halaman baru → kop diulang
-     * Tanda tangan Ketua Panitia + footer dicetak di halaman terakhir saja.
+     * Tanda tangan Ketua Panitia dicetak PER HARI, menempel di bawah tabel
+     * tiap hari (tidak ada space kosong). Bila ttd tak muat di halaman tabel,
+     * dipindah ke halaman baru. Footer dicetak di tiap halaman.
      *
      * @param rows      hasil getRekapAsasRows()
      * @param tanggal   filter tanggal (atau 'ALL')
@@ -3202,6 +3215,7 @@
           // Tabel 11 kolom untuk hari ini
           var tableY = ringkasY + 14;
           var theRows = g.rows;
+          var dayStartPage = doc.internal.getCurrentPageInfo().pageNumber;
           doc.autoTable({
             startY: tableY,
             head: [['Kelas', 'Ruang', 'Hari/Tanggal', 'Mata Pelajaran', 'Pengawas',
@@ -3229,11 +3243,12 @@
               6: { cellWidth: 12 }, 7: { cellWidth: 10 }, 8: { cellWidth: 70 },
               9: { cellWidth: 26 }, 10: { cellWidth: 36 }
             },
-            margin: { left: 14, right: 14, top: tableY, bottom: 14 },
+            // bottom 52 → sisakan ruang untuk blok ttd (~35mm) + footer
+            margin: { left: 14, right: 14, top: tableY, bottom: 52 },
             didDrawPage: function (data) {
-              // Ulangi kop + header hari bila tabel hari ini meluas ke halaman baru
+              // Halaman lanjutan DALAM tabel hari ini → ulangi kop + label
               var pn = doc.internal.getCurrentPageInfo().pageNumber;
-              if (pn > 1 && data && data.pageCount > 1) {
+              if (pn > dayStartPage) {
                 var ky2 = _drawKop_(doc, PW, logo);
                 doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(120);
                 doc.text('REKAPITULASI KEHADIRAN PESERTA ASAS — ' + hariLabel + ' (lanjutan)',
@@ -3241,11 +3256,16 @@
               }
             }
           });
-        });
 
-        // === Tanda tangan Ketua Panitia — di halaman terakhir, di bawah tabel ===
-        var endY = doc.lastAutoTable ? doc.lastAutoTable.finalY : 90;
-        _drawTtdKetuaPanitia_(doc, PH, endY);
+          // === Tanda tangan Ketua Panitia — PER HARI, di bawah tabel hari ini ===
+          var endY = doc.lastAutoTable ? doc.lastAutoTable.finalY : (tableY + 20);
+          // Bila ttd tidak muat di halaman ini (endY + 35 > PH-12), pindah halaman baru
+          if (endY + 35 > PH - 12) {
+            doc.addPage();
+            endY = _drawKop_(doc, PW, logo) + 4;  // mulai di bawah kop halaman ttd
+          }
+          _drawTtdKetuaPanitia_(doc, PH, endY);
+        });
 
         // === Footer tiap halaman ===
         var pageCount = doc.internal.getNumberOfPages();
